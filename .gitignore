@@ -8,6 +8,12 @@ workspace/
 out/
 *.log
 
+# 模块库：模块只以纯文本形式入库，二进制备份和导出包不进仓库
+library/**/*.epro
+library/**/*.epro2
+library/**/*.elibz2
+library/**/*.zip
+
 # 密钥：模型 API Key 只放环境变量，不进仓库
 .env
 .env.*
