@@ -85,11 +85,13 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 ## 仓库结构
 
 ```
-circuitbricks/
+circuit-bricks/
 ├── README.md
 ├── docs/
 │   └── acceptance.md    目标验收表
 ├── library/             模块经验库，说明见 library/README.md
+├── probes/              真机探测记录，总览见 probes/README.md
+│   └── scripts/         探测脚本
 └── LICENSE
 ```
 
@@ -99,8 +101,10 @@ circuitbricks/
 
 以下为计划使用的环境，安装步骤会在可运行后补充：
 
-- 嘉立创EDA专业版 4.1.123 及以上，含 `lceda-pro` 命令行
+- 嘉立创EDA专业版 4.1.123 及以上，含 `lceda-pro` 命令行。命令行内置于客户端，不需要单独安装，安装包会把它加入 PATH
 - Node.js 24
+
+安装后的环境探测记录见 [probes/README.md](probes/README.md)。
 
 ## 许可证
 
