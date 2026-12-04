@@ -1,0 +1,9 @@
+* text=auto
+
+# 嘉立创EDA 文本工程：记录行尾必须是 LF
+*.eprj3 text eol=lf
+*.esch2 text eol=lf
+*.epcb2 text eol=lf
+*.epan2 text eol=lf
+*.ecfg text eol=lf
+*.evar text eol=lf
