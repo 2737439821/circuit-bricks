@@ -102,7 +102,7 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 
 ## 当前进展
 
-- 2026-12-05：报名立项已提交（审核中），提交稿见 [docs/registration.md](docs/registration.md)。
+- 2026-12-05：报名立项已提交（审核中）；提交稿只保存在本机 `handoff/`，不入库。
 - 真机探测 1–10 完成，记录在 [probes/](probes/README.md)。
 - 练习板改版 V2 完成，BOM、坐标文件、Gerber 已导出。
 - 目标架构图更新，说明见 [docs/architecture/](docs/architecture/README.md)。
@@ -139,7 +139,6 @@ circuit-bricks/
 ├── tsconfig.json        类型检查配置
 ├── docs/
 │   ├── acceptance.md    目标验收表
-│   ├── registration.md  报名立项提交稿
 │   ├── architecture/    目标架构图，说明见 docs/architecture/README.md
 │   │   ├── circuitbricks-architecture.html  交互版
 │   │   ├── circuitbricks-architecture.png   预览图
