@@ -105,6 +105,21 @@ lceda-pro invoke --session <id> --code-file out/sync/usb-c-5v-input.js --timeout
 
 注意：同一个云端工程不要同时开在两个客户端里，否则保存/放置可能一直等。
 
+## assemble
+
+读装配计划 `board.yaml`，生成在目标空工程里铺模块 CBB、再导入 PCB 的 EDA invoke 脚本。命令本身不连 EDA。
+
+```bash
+node src/cli.ts assemble boards/usb-555-demo.yaml --out out/assemble
+```
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `<board.yaml>` | 必填 | 目标工程 UUID、模块 CBB 名称和放置位置 |
+| `--out` | `out/assemble` | 脚本输出目录 |
+
+计划格式和当前限制见 [assembly-plan-v0.md](assembly-plan-v0.md)。
+
 ## 测试与类型检查
 
 ```bash
@@ -120,6 +135,7 @@ npm run typecheck
 | 命令 | 作用 | 状态 |
 |---|---|---|
 | `sync` | 模块包 → CBB 同步脚本 | 已实现（v0 生成脚本，执行需登录 EDA） |
+| `assemble` | 装配计划 → 铺模块/导入 PCB 脚本 | 已实现脚本生成；整板导入待空工程复验 |
 | `plan` | 需求 → 装配计划 `board.yaml` | 未实现 |
 | `assemble` | 装配计划 → 整板工程 | 未实现 |
 | `validate` | 契约、ERC/DRC、网表、布局比对 | 未实现 |

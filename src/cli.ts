@@ -2,6 +2,7 @@
 //   node src/cli.ts inspect <工程> [--designator U1]
 //   node src/cli.ts extract <工程> --designators U1,R1 --name xxx [--out out/modules] [--margin 100]
 //   node src/cli.ts sync <模块目录> [--cbb-name xxx] [--offset 300] [--out out/sync]
+//   node src/cli.ts assemble <board.yaml> [--out out/assemble]
 // 工程可以是 .eprj3 文件夹、.epcb2、.epru 或 .epro2。
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -15,6 +16,8 @@ import { writeModule } from "./format/module.ts";
 import { readModulePackage } from "./module/read.ts";
 import { buildSyncPlan } from "./sync/plan.ts";
 import { buildSyncScript } from "./sync/script.ts";
+import { readBoardPlan } from "./assemble/plan.ts";
+import { buildAssembleScript } from "./assemble/script.ts";
 import { relative, isAbsolute, basename } from "node:path";
 
 function usage(): never {
@@ -25,6 +28,7 @@ function usage(): never {
       "  node src/cli.ts extract <工程> --designators U1,R1 --name 模块名 [--out out/modules] [--margin 100] [--track-margin 20]",
       "       [--title 标题] [--description 说明] [--license MIT] [--version 0.1.0]",
       "  node src/cli.ts sync <模块目录> [--cbb-name 名称] [--offset 300] [--out out/sync]",
+      "  node src/cli.ts assemble <board.yaml> [--out out/assemble]",
       "工程：.eprj3 文件夹、.epcb2、.epru、.epro2",
     ].join("\n"),
   );
@@ -50,10 +54,33 @@ function takeFlag(args: string[], name: string): string | undefined {
 function main(): void {
   const argv = process.argv.slice(2);
   const cmd = argv.shift();
-  if (cmd !== "inspect" && cmd !== "extract" && cmd !== "sync") usage();
+  if (cmd !== "inspect" && cmd !== "extract" && cmd !== "sync" && cmd !== "assemble") usage();
 
   const projectPath = argv.shift();
   if (!projectPath) usage();
+
+  if (cmd === "assemble") {
+    const out = takeFlag(argv, "--out") ?? "out/assemble";
+    const plan = readBoardPlan(projectPath);
+    const script = buildAssembleScript(plan);
+    mkdirSync(out, { recursive: true });
+    const file = join(out, `${plan.name}.js`);
+    writeFileSync(file, script, "utf8");
+    console.log(
+      JSON.stringify(
+        {
+          board: plan.name,
+          project: plan.project,
+          script: file.split("\\").join("/"),
+          bytes: script.length,
+          modules: plan.modules.map((m) => ({ cbb: m.cbb, at: m.at })),
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
 
   if (cmd === "sync") {
     const cbbName = takeFlag(argv, "--cbb-name");
