@@ -107,6 +107,7 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 - 练习板改版 V2 完成，BOM、坐标文件、Gerber 已导出。
 - 目标架构图更新，说明见 [docs/architecture/](docs/architecture/README.md)。
 - 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局、原理图切片和 BOM，输出模块包；5 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
+- CBB 同步 spike 通过：把 USB-C 模块（5 器件、31 段导线、2 个端口、24 段走线）重放进个人库的测试复用模块，导入 PCB 后布局坐标与模块包一致；测试模块已删除。记录见 [docs/design/cbb-spike-2026-12-05.md](docs/design/cbb-spike-2026-12-05.md)。
 
 ## 计划的测试案例
 
@@ -145,7 +146,8 @@ circuit-bricks/
 │   │   └── circuitbricks-architecture.json  Archify 源文件
 │   ├── design/          格式与命令面草案
 │   │   ├── module-format-v0.md  模块包格式 v0
-│   │   └── cli-surface.md       CLI 命令面 v0
+│   │   ├── cli-surface.md       CLI 命令面 v0
+│   │   └── cbb-spike-2026-12-05.md  CBB 同步验证记录
 │   └── research/        调研笔记
 │       ├── oshwhub-practice-circuit.md     开源广场上的 TP4056 充电与 555 呼吸灯工程
 │       └── component-layout-guidelines.md  板上各器件的布局布线要求
