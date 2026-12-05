@@ -3,6 +3,7 @@
 //   node src/cli.ts extract <工程> --designators U1,R1 --name xxx [--out out/modules] [--margin 100]
 //   node src/cli.ts sync <模块目录> [--cbb-name xxx] [--offset 300] [--out out/sync]
 //   node src/cli.ts assemble <board.yaml> [--out out/assemble]
+//   node src/cli.ts check <模块目录> [--out out/checks] [--strict]
 // 工程可以是 .eprj3 文件夹、.epcb2、.epru 或 .epro2。
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -14,6 +15,7 @@ import { buildSchematic } from "./board/schematic.ts";
 import { extractModule } from "./extract/extract.ts";
 import { writeModule } from "./format/module.ts";
 import { readModulePackage } from "./module/read.ts";
+import { checkModule } from "./check/module.ts";
 import { buildSyncPlan } from "./sync/plan.ts";
 import { buildSyncScript } from "./sync/script.ts";
 import { readBoardPlan } from "./assemble/plan.ts";
@@ -29,6 +31,7 @@ function usage(): never {
       "       [--title 标题] [--description 说明] [--license MIT] [--version 0.1.0]",
       "  node src/cli.ts sync <模块目录> [--cbb-name 名称] [--offset 300] [--out out/sync]",
       "  node src/cli.ts assemble <board.yaml> [--out out/assemble]",
+      "  node src/cli.ts check <模块目录> [--out out/checks] [--strict]",
       "工程：.eprj3 文件夹、.epcb2、.epru、.epro2",
     ].join("\n"),
   );
@@ -54,10 +57,23 @@ function takeFlag(args: string[], name: string): string | undefined {
 function main(): void {
   const argv = process.argv.slice(2);
   const cmd = argv.shift();
-  if (cmd !== "inspect" && cmd !== "extract" && cmd !== "sync" && cmd !== "assemble") usage();
+  if (cmd !== "inspect" && cmd !== "extract" && cmd !== "sync" && cmd !== "assemble" && cmd !== "check") usage();
 
   const projectPath = argv.shift();
   if (!projectPath) usage();
+
+  if (cmd === "check") {
+    const out = takeFlag(argv, "--out") ?? "out/checks";
+    const strict = argv.includes("--strict");
+    const pkg = readModulePackage(projectPath);
+    const report = checkModule(pkg);
+    mkdirSync(out, { recursive: true });
+    const file = join(out, `${report.module}.json`);
+    writeFileSync(file, JSON.stringify(report, null, 2) + "\n", "utf8");
+    console.log(JSON.stringify({ report: file.split("\\").join("/"), ...report }, null, 2));
+    if (strict && (report.summary.error > 0 || report.decisionRequired)) process.exit(1);
+    return;
+  }
 
   if (cmd === "assemble") {
     const out = takeFlag(argv, "--out") ?? "out/assemble";

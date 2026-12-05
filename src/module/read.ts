@@ -12,6 +12,17 @@ export interface ModuleLayoutComponent {
   y: number;
   angle: number;
   layer: number;
+  bodyBBox?: { x: number; y: number; width: number; height: number };
+}
+
+export interface ModuleLayoutPad {
+  designator: string;
+  pad: string;
+  net: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
 }
 
 export interface ModuleLayoutTrack {
@@ -43,7 +54,7 @@ export interface ModuleLayout {
   anchor: [number, number];
   outline?: { layer: number; width: number; path: Array<number | string> };
   components: ModuleLayoutComponent[];
-  pads?: Array<{ net: string; [key: string]: unknown }>;
+  pads?: ModuleLayoutPad[];
   tracks: ModuleLayoutTrack[];
   vias: ModuleLayoutVia[];
   pours?: ModuleLayoutPour[];

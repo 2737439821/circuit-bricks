@@ -120,6 +120,23 @@ node src/cli.ts assemble boards/usb-555-demo.yaml --out out/assemble
 
 计划格式和当前限制见 [assembly-plan-v0.md](assembly-plan-v0.md)。
 
+## check
+
+对模块包做离线可靠性检查，输出风险清单；不会自动修改模块。
+
+```bash
+node src/cli.ts check out/modules/555-breathing-led --out out/checks
+node src/cli.ts check out/modules/555-breathing-led --strict
+```
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `<模块目录>` | 必填 | 模块包目录 |
+| `--out` | `out/checks` | 报告输出目录 |
+| `--strict` | 关 | 有 error 或需要用户决定时退出码 1 |
+
+检查项和级别见 [module-check-v0.md](module-check-v0.md)。`body-overlap` 是 `review` 级别，会设 `decisionRequired=true`，由用户决定保留源布局还是修改模块。
+
 ## 测试与类型检查
 
 ```bash
@@ -136,6 +153,7 @@ npm run typecheck
 |---|---|---|
 | `sync` | 模块包 → CBB 同步脚本 | 已实现（v0 生成脚本，执行需登录 EDA） |
 | `assemble` | 装配计划 → 铺模块/导入 PCB 脚本 | 已实现脚本生成；整板导入待空工程复验 |
+| `check` | 模块包可靠性检查 | 已实现 |
 | `plan` | 需求 → 装配计划 `board.yaml` | 未实现 |
 | `assemble` | 装配计划 → 整板工程 | 未实现 |
 | `validate` | 契约、ERC/DRC、网表、布局比对 | 未实现 |
