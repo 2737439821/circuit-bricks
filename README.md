@@ -132,12 +132,22 @@ circuit-bricks/
 │   │   ├── circuitbricks-architecture.html  交互版
 │   │   ├── circuitbricks-architecture.png   预览图
 │   │   └── circuitbricks-architecture.json  Archify 源文件
+│   ├── design/          格式与命令面草案
+│   │   ├── module-format-v0.md  模块包格式 v0
+│   │   └── cli-surface.md       CLI 命令面 v0
 │   └── research/        调研笔记
 │       ├── oshwhub-practice-circuit.md     开源广场上的 TP4056 充电与 555 呼吸灯工程
 │       └── component-layout-guidelines.md  板上各器件的布局布线要求
 ├── library/             模块经验库，说明见 library/README.md
 ├── probes/              真机探测记录，总览见 probes/README.md
 │   └── scripts/         探测脚本
+├── src/                 提炼与组装核心代码（TypeScript）
+│   ├── cli.ts           命令行入口
+│   ├── eprj3/           .eprj3 / .epru 记录流解析
+│   ├── board/           PCB 模型
+│   ├── extract/         模块提炼
+│   └── format/          模块包输出
+├── tests/               单元测试（node:test）
 └── LICENSE
 ```
 
@@ -151,6 +161,25 @@ circuit-bricks/
 - Node.js 24
 
 安装后的环境探测记录见 [probes/README.md](probes/README.md)。
+
+## 本地开发
+
+需要 Node.js 24，直接运行 TypeScript，不需要构建。
+
+```bash
+npm install
+npm test
+npm run typecheck
+```
+
+当前可运行的是提炼切片：从 `.eprj3` / `.epru` / `.epro2` 离线提取 PCB 模块包（不走 EDA、不需要打开工程）。
+
+```bash
+node src/cli.ts inspect "<工程.epro2>"
+node src/cli.ts extract "<工程.epro2>" --designators U1,R1 --name my-module --out out/modules
+```
+
+命令参数和模块包格式见 [docs/design/](docs/design/)。
 
 ## 许可证
 

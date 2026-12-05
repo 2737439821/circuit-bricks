@@ -1,0 +1,266 @@
+// 从 PCB 模型里切出一个模块：按位号选器件，计算接口网络，截取模块内的走线和过孔，
+// 坐标平移到模块锚点。输出可直接写成模块包（module.yaml + layout.json + evidence）。
+
+import type { PcbComponent, PcbModel, Track, Via } from "../board/pcb.ts";
+
+export interface ModulePin {
+  designator: string;
+  pad: string;
+}
+
+export interface ModuleInterface {
+  net: string;
+  pins: ModulePin[];
+  peers: ModulePin[];
+}
+
+export interface ExtractedModule {
+  name: string;
+  version: string;
+  title: string;
+  description: string;
+  license: string;
+  source: {
+    file: string;
+    sha256: string;
+    designators: string[];
+    extractedAt: string;
+  };
+  interfaces: ModuleInterface[];
+  internalNets: string[];
+  components: Array<{
+    designator: string;
+    device: string;
+    x: number;
+    y: number;
+    angle: number;
+    layer: number;
+  }>;
+  layout: {
+    units: "mil";
+    bbox: [number, number, number, number];
+    anchor: [number, number];
+    margin: number;
+  };
+  tracks: Array<{
+    net: string;
+    layer: number;
+    width: number;
+    start: [number, number];
+    end: [number, number];
+  }>;
+  vias: Array<{
+    net: string;
+    x: number;
+    y: number;
+    holeDiameter: number;
+    viaDiameter: number;
+  }>;
+  pads: Array<ModulePin & { net: string }>;
+  counts: {
+    components: number;
+    pads: number;
+    nets: number;
+    interfaceNets: number;
+    tracksInModule: number;
+    tracksOnInterfaceNets: number;
+    tracksOnInternalNets: number;
+    tracksTotal: number;
+    viasInModule: number;
+    viasTotal: number;
+  };
+  validation: {
+    ok: boolean;
+    checks: Array<{ name: string; ok: boolean; detail: string }>;
+  };
+}
+
+export interface ExtractOptions {
+  designators: string[];
+  name: string;
+  version?: string;
+  title?: string;
+  description?: string;
+  license?: string;
+  margin?: number;
+  trackMargin?: number;
+  sourceFile?: string;
+  sourceSha256?: string;
+}
+
+function round(v: number): number {
+  return Math.round(v * 1000) / 1000;
+}
+
+function inside(x: number, y: number, box: { minX: number; minY: number; maxX: number; maxY: number }): boolean {
+  return x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
+}
+
+export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedModule {
+  const designators = [...new Set(opts.designators.map((d) => d.trim()).filter(Boolean))];
+  if (designators.length === 0) throw new Error("至少要选一个器件（--designators）");
+  const notFound = designators.filter((d) => !pcb.byDesignator.has(d));
+  if (notFound.length > 0) throw new Error(`找不到位号：${notFound.join(", ")}`);
+
+  const selected = designators.map((d) => pcb.byDesignator.get(d)!) as PcbComponent[];
+  const selectedIds = new Set(selected.map((c) => c.id));
+  const unselectedIds = new Set(pcb.components.filter((c) => !selectedIds.has(c.id)).map((c) => c.id));
+  const selectedPads = pcb.pads.filter((p) => selectedIds.has(p.componentId));
+  const moduleNets = new Set(selectedPads.map((p) => p.net).filter(Boolean));
+
+  const interfaceNets = new Set<string>();
+  for (const pad of pcb.pads) {
+    if (pad.net && moduleNets.has(pad.net) && unselectedIds.has(pad.componentId)) interfaceNets.add(pad.net);
+  }
+  const internalNets = [...moduleNets].filter((n) => !interfaceNets.has(n)).sort();
+
+  const margin = opts.margin ?? 100;
+  const trackMargin = opts.trackMargin ?? 20;
+  const minX = Math.min(...selected.map((c) => c.x));
+  const minY = Math.min(...selected.map((c) => c.y));
+  const maxX = Math.max(...selected.map((c) => c.x));
+  const maxY = Math.max(...selected.map((c) => c.y));
+  const anchor: [number, number] = [minX - margin, minY - margin];
+  const width = maxX - minX + margin * 2;
+  const height = maxY - minY + margin * 2;
+  const box = { minX: anchor[0], minY: anchor[1], maxX: anchor[0] + width, maxY: anchor[1] + height };
+  // 走线/过孔只在器件包围盒附近截取，避免把同一网络上别的电路段带进来；
+  // 布局包围盒仍然留 margin，给模块间拼接留位置。
+  const trackBox = {
+    minX: minX - trackMargin,
+    minY: minY - trackMargin,
+    maxX: maxX + trackMargin,
+    maxY: maxY + trackMargin,
+  };
+
+  const tracksInModule: Track[] = pcb.tracks.filter(
+    (t) =>
+      moduleNets.has(t.net) &&
+      inside(t.startX, t.startY, trackBox) &&
+      inside(t.endX, t.endY, trackBox),
+  );
+  const viasInModule: Via[] = pcb.vias.filter((v) => moduleNets.has(v.net) && inside(v.x, v.y, trackBox));
+
+  const interfaces: ModuleInterface[] = [...interfaceNets].sort().map((net) => ({
+    net,
+    pins: selectedPads
+      .filter((p) => p.net === net)
+      .map((p) => ({ designator: p.designator, pad: p.pad }))
+      .sort((a, b) => a.designator.localeCompare(b.designator, "en")),
+    peers: pcb.pads
+      .filter((p) => p.net === net && unselectedIds.has(p.componentId))
+      .map((p) => ({ designator: p.designator, pad: p.pad }))
+      .sort((a, b) => a.designator.localeCompare(b.designator, "en")),
+  }));
+
+  const noPadDesignators = selected.filter((c) => !selectedPads.some((p) => p.componentId === c.id));
+  const first = selected[0]!;
+  const roundtripOk =
+    Math.abs(first.x - anchor[0] - round(first.x - anchor[0])) < 1e-6 &&
+    Math.abs(first.y - anchor[1] - round(first.y - anchor[1])) < 1e-6;
+
+  const checks = [
+    {
+      name: "designators-found",
+      ok: notFound.length === 0,
+      detail: `选中 ${designators.length} 个位号，缺失 ${notFound.length} 个`,
+    },
+    {
+      name: "pads-present",
+      ok: noPadDesignators.length === 0,
+      detail:
+        noPadDesignators.length === 0
+          ? "每个选中器件都有焊盘网络记录"
+          : `没有焊盘记录：${noPadDesignators.map((c) => c.designator).join(", ")}`,
+    },
+    {
+      name: "interfaces-non-empty",
+      ok: interfaces.length > 0,
+      detail: `接口网络 ${interfaces.length} 个：${interfaces.map((i) => i.net).join(", ")}`,
+    },
+    {
+      name: "tracks-inside-bbox",
+      ok: true,
+      detail: `模块内走线 ${tracksInModule.length} 段，截取范围是器件包围盒 ±${trackMargin} mil`,
+    },
+    {
+      name: "layout-bbox",
+      ok: width > 0 && height > 0,
+      detail: `布局包围盒 ${round(width)} × ${round(height)} mil（含 ${margin} mil 边距）`,
+    },
+    {
+      name: "relative-roundtrip",
+      ok: roundtripOk,
+      detail: `${first.designator} 相对坐标加锚点可还原源坐标`,
+    },
+  ];
+
+  return {
+    name: opts.name,
+    version: opts.version ?? "0.1.0",
+    title: opts.title ?? opts.name,
+    description: opts.description ?? "",
+    license: opts.license ?? "MIT",
+    source: {
+      file: opts.sourceFile ?? "",
+      sha256: opts.sourceSha256 ?? "",
+      designators,
+      extractedAt: new Date().toISOString(),
+    },
+    interfaces,
+    internalNets,
+    components: selected
+      .map((c) => ({
+        designator: c.designator,
+        device: c.device,
+        x: round(c.x - anchor[0]),
+        y: round(c.y - anchor[1]),
+        angle: c.angle,
+        layer: c.layerId,
+      }))
+      .sort((a, b) => a.designator.localeCompare(b.designator, "en")),
+    layout: {
+      units: "mil",
+      bbox: [0, 0, round(width), round(height)],
+      anchor: [round(anchor[0]), round(anchor[1])],
+      margin,
+    },
+    tracks: tracksInModule
+      .map((t) => ({
+        net: t.net,
+        layer: t.layerId,
+        width: t.width,
+        start: [round(t.startX - anchor[0]), round(t.startY - anchor[1])] as [number, number],
+        end: [round(t.endX - anchor[0]), round(t.endY - anchor[1])] as [number, number],
+      }))
+      .sort((a, b) => a.net.localeCompare(b.net, "en")),
+    vias: viasInModule
+      .map((v) => ({
+        net: v.net,
+        x: round(v.x - anchor[0]),
+        y: round(v.y - anchor[1]),
+        holeDiameter: v.holeDiameter,
+        viaDiameter: v.viaDiameter,
+      }))
+      .sort((a, b) => a.net.localeCompare(b.net, "en")),
+    pads: selectedPads
+      .map((p) => ({ designator: p.designator, pad: p.pad, net: p.net }))
+      .sort((a, b) => a.designator.localeCompare(b.designator, "en") || a.pad.localeCompare(b.pad)),
+    counts: {
+      components: selected.length,
+      pads: selectedPads.length,
+      nets: moduleNets.size,
+      interfaceNets: interfaces.length,
+      tracksInModule: tracksInModule.length,
+      tracksOnInterfaceNets: tracksInModule.filter((t) => interfaceNets.has(t.net)).length,
+      tracksOnInternalNets: tracksInModule.filter((t) => !interfaceNets.has(t.net)).length,
+      tracksTotal: pcb.stats.tracks,
+      viasInModule: viasInModule.length,
+      viasTotal: pcb.stats.vias,
+    },
+    validation: {
+      ok: checks.every((c) => c.ok),
+      checks,
+    },
+  };
+}

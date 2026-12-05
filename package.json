@@ -1,0 +1,24 @@
+{
+  "name": "circuitbricks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "可验证的电路模块经验库 + AI 模块化电路组装",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test tests/records.test.ts tests/extract.test.ts",
+    "typecheck": "tsc --noEmit",
+    "inspect": "node src/cli.ts inspect",
+    "extract": "node src/cli.ts extract"
+  },
+  "dependencies": {
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
