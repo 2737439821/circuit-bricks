@@ -96,6 +96,8 @@ node src/cli.ts sync out/modules/usb-c-5v-input \
 
 生成的脚本做这些事：建 CBB、放器件、读实际引脚坐标后按网络重连导线、放网络符号、保存原理图、导入 PCB、按 `layout.json` 的 PCB 坐标落位、画板框、放覆铜/走线/过孔、保存、回读。原理图布线不照搬源图的坐标，按实际引脚连通性生成。
 
+CBB 名称是固定的：执行前会删除个人库里同名 CBB，再新建一个。名称稳定，但 uuid 每次都会变；组装阶段要按名称解析最新 uuid。
+
 ```bash
 lceda-pro open --headless true
 lceda-pro invoke --session <id> --code-file out/sync/usb-c-5v-input.js --timeout 180000

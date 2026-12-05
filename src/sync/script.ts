@@ -18,10 +18,18 @@ const step = async (key, fn) => {
 const personal = await eda.lib_LibrariesList.getPersonalLibraryUuid();
 const system = await eda.lib_LibrariesList.getSystemLibraryUuid();
 if (!personal) return { ok: false, error: '没有个人库，先登录 EDA' };
-const cbbName = PLAN.cbbName + '-' + Date.now();
+const cbbName = PLAN.cbbName;
+let replaced = 0;
+const existing = (await eda.lib_Cbb.search('', personal, undefined, 200, 1)) || [];
+for (const item of existing) {
+  if (item.name === cbbName) {
+    await eda.lib_Cbb.delete(item.uuid, personal);
+    replaced++;
+  }
+}
 const cbbUuid = await eda.lib_Cbb.create(personal, cbbName, [], 'CircuitBricks module ' + PLAN.name + ' v' + PLAN.version);
 if (!cbbUuid) return { ok: false, error: '创建 CBB 返回空' };
-out.cbb = { name: cbbName, uuid: cbbUuid };
+out.cbb = { name: cbbName, uuid: cbbUuid, replaced };
 const opened = await eda.lib_Cbb.openProjectInEditor(cbbUuid, personal);
 if (!opened) return out;
 await eda.dmt_Project.waitForReady(60000);

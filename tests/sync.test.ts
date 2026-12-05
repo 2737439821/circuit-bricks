@@ -69,6 +69,7 @@ test("同步计划：原理图和 PCB 位号不一致时报错", () => {
 test("同步脚本：包含建 CBB、器件、板框和 PCB 布局，且语法可解析", () => {
   const script = buildSyncScript(buildSyncPlan(samplePackage()));
   assert.match(script, /lib_Cbb\.create/);
+  assert.match(script, /lib_Cbb\.delete/);
   assert.match(script, /sch_SourcePrimitiveComponent\.get/);
   assert.match(script, /pinMap/);
   assert.match(script, /sch_SourcePrimitiveWire\.add/);
