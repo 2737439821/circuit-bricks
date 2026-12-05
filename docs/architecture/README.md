@@ -4,7 +4,7 @@
 
 | 文件 | 用途 |
 |---|---|
-| `circuitbricks-architecture.html` | 交互版，单文件，浏览器直接打开。支持缩放、路径高亮、深色主题和导出 |
+| `circuitbricks-architecture.html` | 交互版，单文件。下载后用浏览器直接打开（GitHub 不渲染 HTML）。支持缩放、路径高亮、深色主题和导出 |
 | `circuitbricks-architecture.png` | 静态预览图，README 引用 |
 | `circuitbricks-architecture.json` | Archify 源文件，改图后重新生成用 |
 

@@ -52,7 +52,7 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 
 ![CircuitBricks 目标架构](docs/architecture/circuitbricks-architecture.png)
 
-- 交互版（可缩放、路径高亮、深色主题）：[circuitbricks-architecture.html](docs/architecture/circuitbricks-architecture.html)
+- 交互版（下载后用浏览器打开；GitHub 不渲染 HTML）：[circuitbricks-architecture.html](docs/architecture/circuitbricks-architecture.html)
 - 图的源文件与重新生成方法：[docs/architecture/](docs/architecture/README.md)
 
 ## 技术路线
