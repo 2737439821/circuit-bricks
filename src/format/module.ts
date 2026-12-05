@@ -35,6 +35,7 @@ export function toModuleYaml(module: ExtractedModule): Record<string, unknown> {
       direction: "bidirectional",
       pins: i.pins,
       peers: i.peers,
+      ...(i.port ? { port: i.port } : {}),
     })),
     nets: {
       interface: module.interfaces.map((i) => i.net),

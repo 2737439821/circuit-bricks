@@ -8,6 +8,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadProject } from "./eprj3/project.ts";
 import { buildPcb } from "./board/pcb.ts";
+import { buildFootprints } from "./board/footprints.ts";
 import { buildSchematic } from "./board/schematic.ts";
 import { extractModule } from "./extract/extract.ts";
 import { writeModule } from "./format/module.ts";
@@ -133,6 +134,7 @@ function main(): void {
 
   const project = loadProject(projectPath);
   const pcb = buildPcb(project.pcb);
+  const footprints = buildFootprints(project.documents);
   const schematic = project.schematicPage ? buildSchematic(project.schematicPage) : undefined;
   const module = extractModule(pcb, {
     designators: designators.split(","),
@@ -145,6 +147,7 @@ function main(): void {
     trackMargin: trackMarginText ? Number(trackMarginText) : undefined,
     schematic,
     schMargin: schMarginText ? Number(schMarginText) : undefined,
+    footprints,
     sourceFile: portableSourcePath(project.sourcePath),
     sourceSha256: project.sourceSha256,
   });

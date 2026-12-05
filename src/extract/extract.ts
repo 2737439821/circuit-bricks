@@ -2,6 +2,7 @@
 // 坐标平移到模块锚点。输出可直接写成模块包（module.yaml + layout.json + evidence）。
 
 import type { PcbComponent, PcbModel, Track, Via } from "../board/pcb.ts";
+import { placePads, type FootprintGeometry, type PlacedPad } from "../board/footprints.ts";
 import { extractSchematicSlice, type SchematicModel, type SchematicSlice } from "../board/schematic.ts";
 import { buildBom, type BomLine } from "../bom/bom.ts";
 
@@ -10,10 +11,23 @@ export interface ModulePin {
   pad: string;
 }
 
+export interface ModulePad extends ModulePin {
+  net: string;
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  shape?: string;
+  layer?: number;
+  plated?: boolean;
+}
+
 export interface ModuleInterface {
   net: string;
   pins: ModulePin[];
   peers: ModulePin[];
+  /** 模块侧第一个有几何的焊盘坐标，相对模块锚点 */
+  port?: { x: number; y: number };
 }
 
 export interface ExtractedModule {
@@ -63,7 +77,7 @@ export interface ExtractedModule {
     holeDiameter: number;
     viaDiameter: number;
   }>;
-  pads: Array<ModulePin & { net: string }>;
+  pads: ModulePad[];
   schematic?: SchematicSlice;
   bom: BomLine[];
   counts: {
@@ -99,6 +113,7 @@ export interface ExtractOptions {
   trackMargin?: number;
   schematic?: SchematicModel;
   schMargin?: number;
+  footprints?: Map<string, FootprintGeometry>;
   sourceFile?: string;
   sourceSha256?: string;
 }
@@ -156,17 +171,34 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
   );
   const viasInModule: Via[] = pcb.vias.filter((v) => moduleNets.has(v.net) && inside(v.x, v.y, trackBox));
 
-  const interfaces: ModuleInterface[] = [...interfaceNets].sort().map((net) => ({
-    net,
-    pins: selectedPads
+  const placedPads = new Map<string, PlacedPad>();
+  if (opts.footprints) {
+    for (const component of selected) {
+      const footprint = opts.footprints.get(component.footprintId);
+      if (!footprint) continue;
+      for (const pad of placePads(component, footprint)) placedPads.set(`${component.id}:${pad.num}`, pad);
+    }
+  }
+
+  const interfaces: ModuleInterface[] = [...interfaceNets].sort().map((net) => {
+    const pins = selectedPads
       .filter((p) => p.net === net)
       .map((p) => ({ designator: p.designator, pad: p.pad }))
-      .sort((a, b) => a.designator.localeCompare(b.designator, "en")),
-    peers: pcb.pads
-      .filter((p) => p.net === net && unselectedIds.has(p.componentId))
-      .map((p) => ({ designator: p.designator, pad: p.pad }))
-      .sort((a, b) => a.designator.localeCompare(b.designator, "en")),
-  }));
+      .sort((a, b) => a.designator.localeCompare(b.designator, "en"));
+    const portPad = selectedPads.find((p) => p.net === net && placedPads.has(`${p.componentId}:${p.pad}`));
+    const geometry = portPad ? placedPads.get(`${portPad.componentId}:${portPad.pad}`) : undefined;
+    return {
+      net,
+      pins,
+      peers: pcb.pads
+        .filter((p) => p.net === net && unselectedIds.has(p.componentId))
+        .map((p) => ({ designator: p.designator, pad: p.pad }))
+        .sort((a, b) => a.designator.localeCompare(b.designator, "en")),
+      ...(geometry
+        ? { port: { x: round(geometry.absX - anchor[0]), y: round(geometry.absY - anchor[1]) } }
+        : {}),
+    };
+  });
 
   const noPadDesignators = selected.filter((c) => !selectedPads.some((p) => p.componentId === c.id));
   const first = selected[0]!;
@@ -283,7 +315,25 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       }))
       .sort((a, b) => a.net.localeCompare(b.net, "en")),
     pads: selectedPads
-      .map((p) => ({ designator: p.designator, pad: p.pad, net: p.net }))
+      .map((p) => {
+        const geometry = placedPads.get(`${p.componentId}:${p.pad}`);
+        return {
+          designator: p.designator,
+          pad: p.pad,
+          net: p.net,
+          ...(geometry
+            ? {
+                x: round(geometry.absX - anchor[0]),
+                y: round(geometry.absY - anchor[1]),
+                width: geometry.width,
+                height: geometry.height,
+                shape: geometry.shape,
+                layer: geometry.layer,
+                plated: geometry.plated,
+              }
+            : {}),
+        };
+      })
       .sort((a, b) => a.designator.localeCompare(b.designator, "en") || a.pad.localeCompare(b.pad)),
     schematic,
     bom,

@@ -108,7 +108,8 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 - 目标架构图更新，说明见 [docs/architecture/](docs/architecture/README.md)。
 - 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局、原理图切片和 BOM，输出模块包；9 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
 - CBB 同步和放置验证通过：把 USB-C 模块（5 器件、31 段导线、2 个端口、24 段走线）重放进个人库的测试复用模块，铺进测试工程 `261205Test` 并导入 PCB，5 个器件相对布局整体保持；测试 CBB 已删除。记录见 [docs/design/cbb-spike-2026-12-05.md](docs/design/cbb-spike-2026-12-05.md)。
-- `cb sync` 脚本原型落地：模块包加板框，`sync` 生成 EDA invoke 脚本；实测生成脚本能建 CBB、按 PCB 坐标落位、画板框、放 24 段走线，回读 5 个器件和 1 条板框。DRC 仍未通过，下一步查规则。
+- 焊盘几何落地：从 FOOTPRINT 的 PAD 记录算绝对坐标，USB-C 模块 24/24、555 模块 32/32 焊盘都有坐标，接口带 `port`。连通性审计发现 USB-C 有 6 个 GND 焊盘没有走线端点，靠源工程覆铜连接。
+- `cb sync` 脚本原型落地：模块包加板框，`sync` 生成 EDA invoke 脚本；实测生成脚本能建 CBB、按 PCB 坐标落位、画板框、放 24 段走线，回读 5 个器件和 1 条板框。DRC 仍未通过（24 条间距 + 14 条未连接），下一步带覆铜和网表对比。
 
 ## 计划的测试案例
 
@@ -188,7 +189,7 @@ npm test
 npm run typecheck
 ```
 
-`npm test` 跑 9 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，同步脚本默认输出到 `out/sync/`，都已在 `.gitignore` 里，不入库。
+`npm test` 跑 11 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，同步脚本默认输出到 `out/sync/`，都已在 `.gitignore` 里，不入库。
 
 当前可运行的是提炼切片和同步脚本生成：从 `.eprj3` / `.epru` / `.epro2` 离线提取模块包（PCB 布局、原理图切片、BOM），再把模块包整理成 CBB 同步脚本；两步都不需要打开工程。
 
