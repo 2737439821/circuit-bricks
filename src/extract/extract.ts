@@ -174,12 +174,27 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
   }
   const internalNets = [...moduleNets].filter((n) => !interfaceNets.has(n)).sort();
 
+  const placedPads = new Map<string, PlacedPad>();
+  if (opts.footprints) {
+    for (const component of selected) {
+      const footprint = opts.footprints.get(component.footprintId);
+      if (!footprint) continue;
+      for (const pad of placePads(component, footprint)) placedPads.set(`${component.id}:${pad.num}`, pad);
+    }
+  }
+
   const margin = opts.margin ?? 100;
   const trackMargin = opts.trackMargin ?? 20;
-  const minX = Math.min(...selected.map((c) => c.x));
-  const minY = Math.min(...selected.map((c) => c.y));
-  const maxX = Math.max(...selected.map((c) => c.x));
-  const maxY = Math.max(...selected.map((c) => c.y));
+  const xs = selected.map((c) => c.x);
+  const ys = selected.map((c) => c.y);
+  for (const pad of placedPads.values()) {
+    xs.push(pad.absX - pad.width / 2, pad.absX + pad.width / 2);
+    ys.push(pad.absY - pad.height / 2, pad.absY + pad.height / 2);
+  }
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const maxX = Math.max(...xs);
+  const maxY = Math.max(...ys);
   const anchor: [number, number] = [minX - margin, minY - margin];
   const width = maxX - minX + margin * 2;
   const height = maxY - minY + margin * 2;
@@ -216,15 +231,6 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       name: pour.name || `${pour.net}_${pour.layerId === 1 ? "TOP" : "BOTTOM"}`,
       path: [0, 0, "L", 0, round(height), round(width), round(height), round(width), 0, 0, 0],
     });
-  }
-
-  const placedPads = new Map<string, PlacedPad>();
-  if (opts.footprints) {
-    for (const component of selected) {
-      const footprint = opts.footprints.get(component.footprintId);
-      if (!footprint) continue;
-      for (const pad of placePads(component, footprint)) placedPads.set(`${component.id}:${pad.num}`, pad);
-    }
   }
 
   const interfaces: ModuleInterface[] = [...interfaceNets].sort().map((net) => {

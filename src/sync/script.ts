@@ -154,19 +154,24 @@ await step('layout', async () => {
   const polygon = eda.pcb_MathPolygon.createPolygon(PLAN.outline.path);
   await eda.pcb_PrimitivePolyline.create('', PLAN.outline.layer, polygon, PLAN.outline.width, false);
   let poured = 0;
+  const pourObjects = [];
   for (const p of PLAN.pours) {
     const pourPolygon = eda.pcb_MathPolygon.createPolygon(p.path);
     const pour = await eda.pcb_PrimitivePour.create(p.net, p.layer, pourPolygon, 'solid', false, p.name, 5, 10, false);
-    if (pour && typeof pour.rebuildCopperRegion === 'function') {
-      await pour.rebuildCopperRegion();
-      poured++;
-    }
+    if (pour) pourObjects.push(pour);
   }
   for (const t of PLAN.tracks) {
     await eda.pcb_PrimitiveLine.create(t.net, t.layer, t.start[0], t.start[1], t.end[0], t.end[1], t.width, false);
   }
   for (const v of PLAN.vias) {
     await eda.pcb_PrimitiveVia.create(v.net, v.x, v.y, v.holeDiameter, v.viaDiameter, EPCB_PrimitiveViaType.VIA);
+  }
+  // 走线放完后再重建覆铜，铺铜才会按最终铜皮留间距
+  for (const pour of pourObjects) {
+    if (typeof pour.rebuildCopperRegion === 'function') {
+      await pour.rebuildCopperRegion();
+      poured++;
+    }
   }
   await sleep(1500);
   return { components: PLAN.components.length, tracks: PLAN.tracks.length, vias: PLAN.vias.length, pours: poured };
