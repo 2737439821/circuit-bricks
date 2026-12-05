@@ -3,6 +3,7 @@
 
 import type { PcbComponent, PcbModel, Track, Via } from "../board/pcb.ts";
 import { extractSchematicSlice, type SchematicModel, type SchematicSlice } from "../board/schematic.ts";
+import { buildBom, type BomLine } from "../bom/bom.ts";
 
 export interface ModulePin {
   designator: string;
@@ -59,6 +60,7 @@ export interface ExtractedModule {
   }>;
   pads: Array<ModulePin & { net: string }>;
   schematic?: SchematicSlice;
+  bom: BomLine[];
   counts: {
     components: number;
     pads: number;
@@ -73,6 +75,7 @@ export interface ExtractedModule {
     schComponents?: number;
     schWires?: number;
     schPorts?: number;
+    bomItems: number;
   };
   validation: {
     ok: boolean;
@@ -174,6 +177,8 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       })
     : undefined;
 
+  const bom = buildBom(selected.map((c) => ({ designator: c.designator, device: c.device })));
+
   const checks = [
     {
       name: "designators-found",
@@ -271,6 +276,7 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       .map((p) => ({ designator: p.designator, pad: p.pad, net: p.net }))
       .sort((a, b) => a.designator.localeCompare(b.designator, "en") || a.pad.localeCompare(b.pad)),
     schematic,
+    bom,
     counts: {
       components: selected.length,
       pads: selectedPads.length,
@@ -285,6 +291,7 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       schComponents: schematic?.counts.components,
       schWires: schematic?.counts.wires,
       schPorts: schematic?.counts.ports,
+      bomItems: bom.length,
     },
     validation: {
       ok: checks.every((c) => c.ok),

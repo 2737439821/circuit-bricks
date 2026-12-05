@@ -54,10 +54,11 @@ node src/cli.ts extract "board.epro2" \
 {
   "output": "out/modules/usb-c-5v-input",
   "name": "usb-c-5v-input",
-  "counts": { "components": 5, "pads": 24, "nets": 4, "interfaceNets": 2, "tracksInModule": 24, "tracksTotal": 191, "viasInModule": 0, "viasTotal": 16, "schComponents": 5, "schWires": 18, "schPorts": 2 },
+  "counts": { "components": 5, "pads": 24, "nets": 4, "interfaceNets": 2, "tracksInModule": 24, "tracksTotal": 191, "viasInModule": 0, "viasTotal": 16, "schComponents": 5, "schWires": 18, "schPorts": 2, "bomItems": 4 },
   "interfaces": ["GND", "VBUS"],
   "internalNets": ["$1N1", "$1N2"],
   "sch": { "components": 5, "wires": 18, "ports": 2 },
+  "bom": 4,
   "validation": "pass"
 }
 ```

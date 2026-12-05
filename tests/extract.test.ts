@@ -93,6 +93,16 @@ test("提炼模块：接口网络、相对坐标、包围盒裁剪", () => {
       module.schematic!.ports.map((p) => p.net).sort(),
       ["GND", "MID"],
     );
+
+    // BOM：模块里两个器件，各一行
+    assert.equal(module.bom.length, 2);
+    assert.deepEqual(
+      module.bom.map((l) => [l.device, l.quantity]),
+      [
+        ["R0603", 1],
+        ["TEST-CHIP", 1],
+      ],
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

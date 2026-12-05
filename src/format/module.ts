@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "yaml";
 import type { ExtractedModule } from "../extract/extract.ts";
+import { bomCsv } from "../bom/bom.ts";
 
 export function toModuleYaml(module: ExtractedModule): Record<string, unknown> {
   return {
@@ -39,6 +40,7 @@ export function toModuleYaml(module: ExtractedModule): Record<string, unknown> {
       internal: module.internalNets,
     },
     components: module.components,
+    bom: module.bom,
     counts: module.counts,
     ...(module.schematic
       ? {
@@ -80,6 +82,7 @@ export function writeModule(module: ExtractedModule, outRoot: string): string {
   const yamlText = stringify(toModuleYaml(module), { lineWidth: 0 });
   writeFileSync(join(dir, "module.yaml"), `# CircuitBricks 模块包 v0\n${yamlText}`, "utf8");
   writeFileSync(join(dir, "layout.json"), JSON.stringify(toLayoutJson(module), null, 2) + "\n", "utf8");
+  writeFileSync(join(dir, "bom.csv"), bomCsv(module.bom), "utf8");
   if (module.schematic) {
     writeFileSync(
       join(dir, "sch", "schematic.json"),

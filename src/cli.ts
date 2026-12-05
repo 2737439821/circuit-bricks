@@ -125,6 +125,7 @@ function main(): void {
               ports: module.schematic.counts.ports,
             }
           : null,
+        bom: module.bom.length,
         validation: module.validation.ok ? "pass" : "fail",
       },
       null,

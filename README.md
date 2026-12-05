@@ -106,7 +106,7 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 - 真机探测 1–10 完成，记录在 [probes/](probes/README.md)。
 - 练习板改版 V2 完成，BOM、坐标文件、Gerber 已导出。
 - 目标架构图更新，说明见 [docs/architecture/](docs/architecture/README.md)。
-- 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局和原理图切片，输出模块包；5 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
+- 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局、原理图切片和 BOM，输出模块包；5 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
 
 ## 计划的测试案例
 
@@ -185,7 +185,7 @@ npm run typecheck
 
 `npm test` 跑 5 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，已在 `.gitignore` 里，不入库。
 
-当前可运行的是提炼切片：从 `.eprj3` / `.epru` / `.epro2` 离线提取模块包，包括 PCB 布局和原理图切片（不走 EDA、不需要打开工程）。
+当前可运行的是提炼切片：从 `.eprj3` / `.epru` / `.epro2` 离线提取模块包，包括 PCB 布局、原理图切片和 BOM（不走 EDA、不需要打开工程）。
 
 ```bash
 node src/cli.ts inspect "<工程.epro2>"
