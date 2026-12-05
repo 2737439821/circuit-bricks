@@ -82,6 +82,7 @@ function main(): void {
             ports: plan.ports.length,
             tracks: plan.tracks.length,
             vias: plan.vias.length,
+            pours: plan.pours.length,
             outline: plan.outline.path.length,
           },
         },

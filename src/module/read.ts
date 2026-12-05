@@ -30,14 +30,23 @@ export interface ModuleLayoutVia {
   viaDiameter: number;
 }
 
+export interface ModuleLayoutPour {
+  net: string;
+  layer: number;
+  name: string;
+  path: Array<number | string>;
+}
+
 export interface ModuleLayout {
   units: string;
   bbox: [number, number, number, number];
   anchor: [number, number];
   outline?: { layer: number; width: number; path: Array<number | string> };
   components: ModuleLayoutComponent[];
+  pads?: Array<{ net: string; [key: string]: unknown }>;
   tracks: ModuleLayoutTrack[];
   vias: ModuleLayoutVia[];
+  pours?: ModuleLayoutPour[];
 }
 
 export interface ModuleSchComponent {

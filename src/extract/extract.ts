@@ -77,6 +77,12 @@ export interface ExtractedModule {
     holeDiameter: number;
     viaDiameter: number;
   }>;
+  pours: Array<{
+    net: string;
+    layer: number;
+    name: string;
+    path: Array<number | string>;
+  }>;
   pads: ModulePad[];
   schematic?: SchematicSlice;
   bom: BomLine[];
@@ -91,6 +97,7 @@ export interface ExtractedModule {
     tracksTotal: number;
     viasInModule: number;
     viasTotal: number;
+    poursInModule: number;
     schComponents?: number;
     schWires?: number;
     schPorts?: number;
@@ -124,6 +131,29 @@ function round(v: number): number {
 
 function inside(x: number, y: number, box: { minX: number; minY: number; maxX: number; maxY: number }): boolean {
   return x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
+}
+
+function pathBox(path: unknown): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  const values: number[] = [];
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item);
+    } else if (typeof value === "number" && Number.isFinite(value)) {
+      values.push(value);
+    }
+  };
+  walk(path);
+  if (values.length < 4) return null;
+  const xs = values.filter((_, i) => i % 2 === 0);
+  const ys = values.filter((_, i) => i % 2 === 1);
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+}
+
+function boxesOverlap(
+  a: { minX: number; minY: number; maxX: number; maxY: number },
+  b: { minX: number; minY: number; maxX: number; maxY: number },
+): boolean {
+  return a.minX <= b.maxX && a.maxX >= b.minX && a.minY <= b.maxY && a.maxY >= b.minY;
 }
 
 export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedModule {
@@ -170,6 +200,23 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       inside(t.endX, t.endY, trackBox),
   );
   const viasInModule: Via[] = pcb.vias.filter((v) => moduleNets.has(v.net) && inside(v.x, v.y, trackBox));
+
+  const poursInModule: Array<{ net: string; layer: number; name: string; path: Array<number | string> }> = [];
+  const seenPours = new Set<string>();
+  for (const pour of pcb.pours) {
+    if (!moduleNets.has(pour.net) || (pour.layerId !== 1 && pour.layerId !== 2)) continue;
+    const boxOfPour = pathBox(pour.path);
+    if (!boxOfPour || !boxesOverlap(boxOfPour, box)) continue;
+    const key = `${pour.net}:${pour.layerId}`;
+    if (seenPours.has(key)) continue;
+    seenPours.add(key);
+    poursInModule.push({
+      net: pour.net,
+      layer: pour.layerId,
+      name: pour.name || `${pour.net}_${pour.layerId === 1 ? "TOP" : "BOTTOM"}`,
+      path: [0, 0, "L", 0, round(height), round(width), round(height), round(width), 0, 0, 0],
+    });
+  }
 
   const placedPads = new Map<string, PlacedPad>();
   if (opts.footprints) {
@@ -314,6 +361,7 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
         viaDiameter: v.viaDiameter,
       }))
       .sort((a, b) => a.net.localeCompare(b.net, "en")),
+    pours: poursInModule.sort((a, b) => a.net.localeCompare(b.net, "en") || a.layer - b.layer),
     pads: selectedPads
       .map((p) => {
         const geometry = placedPads.get(`${p.componentId}:${p.pad}`);
@@ -348,6 +396,7 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       tracksTotal: pcb.stats.tracks,
       viasInModule: viasInModule.length,
       viasTotal: pcb.stats.vias,
+      poursInModule: poursInModule.length,
       schComponents: schematic?.counts.components,
       schWires: schematic?.counts.wires,
       schPorts: schematic?.counts.ports,

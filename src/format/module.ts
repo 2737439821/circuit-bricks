@@ -75,6 +75,7 @@ export function toLayoutJson(module: ExtractedModule): Record<string, unknown> {
     pads: module.pads,
     tracks: module.tracks,
     vias: module.vias,
+    pours: module.pours,
   };
 }
 

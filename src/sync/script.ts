@@ -121,6 +121,15 @@ await step('layout', async () => {
   }
   const polygon = eda.pcb_MathPolygon.createPolygon(PLAN.outline.path);
   await eda.pcb_PrimitivePolyline.create('', PLAN.outline.layer, polygon, PLAN.outline.width, false);
+  let poured = 0;
+  for (const p of PLAN.pours) {
+    const pourPolygon = eda.pcb_MathPolygon.createPolygon(p.path);
+    const pour = await eda.pcb_PrimitivePour.create(p.net, p.layer, pourPolygon, 'solid', false, p.name, 5, 10, false);
+    if (pour && typeof pour.rebuildCopperRegion === 'function') {
+      await pour.rebuildCopperRegion();
+      poured++;
+    }
+  }
   for (const t of PLAN.tracks) {
     await eda.pcb_PrimitiveLine.create(t.net, t.layer, t.start[0], t.start[1], t.end[0], t.end[1], t.width, false);
   }
@@ -128,7 +137,7 @@ await step('layout', async () => {
     await eda.pcb_PrimitiveVia.create(v.net, v.x, v.y, v.holeDiameter, v.viaDiameter, EPCB_PrimitiveViaType.VIA);
   }
   await sleep(1500);
-  return { components: PLAN.components.length, tracks: PLAN.tracks.length, vias: PLAN.vias.length };
+  return { components: PLAN.components.length, tracks: PLAN.tracks.length, vias: PLAN.vias.length, pours: poured };
 });
 
 await step('savePcb', async () => {
@@ -141,11 +150,13 @@ await step('readback', async () => {
   const comps = await eda.pcb_PrimitiveComponent.getAll();
   const lines = await eda.pcb_PrimitiveLine.getAll();
   const polylines = await eda.pcb_PrimitivePolyline.getAll();
+  const pours = await eda.pcb_PrimitivePour.getAll();
   const drc = await eda.pcb_Drc.checkDetailed();
   return {
     components: (comps || []).map((c) => ({ designator: c.getState_Designator(), x: c.getState_X(), y: c.getState_Y() })),
     lines: (lines || []).length,
     polylines: (polylines || []).length,
+    pours: (pours || []).length,
     drc: { state: drc.state, total: drc.totalCount },
   };
 });

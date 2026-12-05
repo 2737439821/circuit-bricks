@@ -23,6 +23,7 @@ function samplePackage(): ModulePackage {
       ],
       tracks: [{ net: "VBUS", layer: 1, width: 10, start: [100, 270], end: [150, 270] }],
       vias: [],
+      pours: [{ net: "GND", layer: 1, name: "GND_TOP", path: [0, 0, "L", 0, 445, 485, 445, 485, 0, 0, 0] }],
     },
     sch: {
       components: [
@@ -49,6 +50,7 @@ test("同步计划：位号对齐、器件名去料号后缀、PCB 坐标独立"
   assert.equal(plan.wires.length, 1);
   assert.equal(plan.ports.length, 1);
   assert.equal(plan.tracks.length, 1);
+  assert.equal(plan.pours.length, 1);
   assert.equal(plan.outline.layer, 11);
 });
 
@@ -64,6 +66,8 @@ test("同步脚本：包含建 CBB、器件、板框和 PCB 布局，且语法�
   assert.match(script, /sch_SourcePrimitiveComponent\.add/);
   assert.match(script, /sch_SourcePrimitiveWire\.add/);
   assert.match(script, /pcb_PrimitivePolyline\.create/);
+  assert.match(script, /pcb_PrimitivePour\.create/);
+  assert.match(script, /rebuildCopperRegion/);
   assert.match(script, /target\.pcbX/);
   assert.doesNotThrow(() => new Function(`return (async function(){${script}});`));
 });

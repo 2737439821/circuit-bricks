@@ -25,6 +25,7 @@ export interface SyncPlan {
   ports: Array<{ net: string; x: number; y: number }>;
   tracks: Array<{ net: string; layer: number; width: number; start: [number, number]; end: [number, number] }>;
   vias: Array<{ net: string; x: number; y: number; holeDiameter: number; viaDiameter: number }>;
+  pours: Array<{ net: string; layer: number; name: string; path: Array<number | string> }>;
   outline: { layer: number; width: number; path: Array<number | string> };
 }
 
@@ -83,6 +84,7 @@ export function buildSyncPlan(pkg: ModulePackage, opts: SyncOptions = {}): SyncP
     ports: pkg.sch.ports,
     tracks: pkg.layout.tracks,
     vias: pkg.layout.vias,
+    pours: pkg.layout.pours ?? [],
     outline,
   };
 }
