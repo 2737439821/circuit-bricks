@@ -110,7 +110,7 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 - CBB 同步和放置验证通过：把 USB-C 模块（5 器件、31 段导线、2 个端口、24 段走线）重放进个人库的测试复用模块，铺进测试工程 `261205Test` 并导入 PCB，5 个器件相对布局整体保持；测试 CBB 已删除。记录见 [docs/design/cbb-spike-2026-12-05.md](docs/design/cbb-spike-2026-12-05.md)。
 - 焊盘几何落地：从 FOOTPRINT 的 PAD 记录算绝对坐标，USB-C 模块 24/24、555 模块 32/32 焊盘都有坐标，接口带 `port`。连通性审计发现 USB-C 有 6 个 GND 焊盘没有走线端点，靠源工程覆铜连接。
 - 原理图重放改成**按实际引脚位置重连**：读每个器件引脚的实际坐标，按网络用 L 形正交线连接；GND/VBUS 不再被拆成 `$1N25` / `$1N10`。
-- 模块可靠性检查 v0 落地：`cb check` 输出 `body-overlap`（review，需用户决定）、`pad-disconnected`、`outline-coverage`、接口缺 port 等风险报告；不自动改模块。实测 555 有 7 对本体/丝印重叠、USB-C 有 2 对，均标记 `decisionRequired=true`。格式见 [module-check-v0.md](docs/design/module-check-v0.md)。
+- 模块可靠性检查 v0 落地：`cb check` 输出 `body-overlap`（review，需用户决定）、`pad-disconnected`、`outline-coverage`、原理图位号/空网/单焊盘网络/GND、接口缺 port 等风险报告；`cb review` 记录人工复审，`libraryReady` 只有在批准后才为 true。实测 555 剩 1 对本体框重叠（C9-U2，焊盘不重叠）、USB-C 无重叠。格式见 [module-check-v0.md](docs/design/module-check-v0.md)。
 - `cb assemble` 装配脚本 v0 落地：`board.yaml` 指定目标工程、模块 CBB 和放置位置，生成「铺模块图页 → 导入 PCB」的 EDA 脚本；命令不连 EDA，端到端导入等一个新的空工程复验。格式见 [assembly-plan-v0.md](docs/design/assembly-plan-v0.md)。
 - 丝印本体包围盒落地：从 FOOTPRINT 的顶层丝印 POLY/FILL 算每个器件的本体框，随 `components[].bodyBBox` 输出；提炼时报告重叠对数。实测 555 模块源布局已有 7 对重叠（U2-C3、U2-C9、C3-C5、C3-R6、R5-R6、D1-R8、Q1-Q2），USB-C 有 2 对，说明截图里的重叠来自源布局，不是导入漂移。下一步用这些框做组装阶段的模块间距限制。
 - CBB 的 DRC 从 44 条降到 **6 条**：包围盒把焊盘外形算进去，覆铜改到走线放完之后重建；剩下 6 条都是 USB-C 混合封装 SMD 端子的未连接，下一步按同号通孔焊盘补短线或标 no-connect。
@@ -198,7 +198,7 @@ npm test
 npm run typecheck
 ```
 
-`npm test` 跑 17 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，检查报告输出到 `out/checks/`，同步脚本输出到 `out/sync/`，装配脚本输出到 `out/assemble/`，都已在 `.gitignore` 里，不入库。
+`npm test` 跑 18 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，检查报告输出到 `out/checks/`，同步脚本输出到 `out/sync/`，装配脚本输出到 `out/assemble/`，都已在 `.gitignore` 里，不入库。
 
 当前可运行的是提炼切片、可靠性检查、同步脚本生成和装配脚本生成：从工程提取模块包（PCB 布局、原理图切片、BOM），检查模块风险，把模块包整理成 CBB 同步脚本，再按装配计划生成「铺模块 → 导入 PCB」的脚本；这些步骤都不需要打开工程。
 
@@ -206,6 +206,7 @@ npm run typecheck
 node src/cli.ts inspect "<工程.epro2>"
 node src/cli.ts extract "<工程.epro2>" --designators U1,R1 --name my-module --out out/modules
 node src/cli.ts check out/modules/my-module --out out/checks
+node src/cli.ts review out/modules/my-module --approve --reviewer "张三"
 node src/cli.ts sync out/modules/my-module --out out/sync
 node src/cli.ts assemble boards/usb-555-demo.yaml --out out/assemble
 ```

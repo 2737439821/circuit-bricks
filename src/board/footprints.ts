@@ -50,11 +50,12 @@ export function buildFootprints(documents: Document[]): Map<string, FootprintGeo
     const head = (doc.head ?? {}) as { docType?: string; uuid?: string };
     if (head.docType !== "FOOTPRINT" || !head.uuid) continue;
     const pads: FootprintPad[] = [];
-    let body: { minX: number; minY: number; maxX: number; maxY: number } | undefined;
+    let shapeBox: { minX: number; minY: number; maxX: number; maxY: number } | undefined;
+    let silkBox: { minX: number; minY: number; maxX: number; maxY: number } | undefined;
     for (const row of doc.records) {
       if (row.deleted || !row.inner || typeof row.inner !== "object") continue;
       const p = row.inner as Record<string, unknown>;
-      if ((row.outer.type === "POLY" || row.outer.type === "FILL") && (p.layerId === 3 || p.layerId === 4)) {
+      if ((row.outer.type === "POLY" || row.outer.type === "FILL") && (p.layerId === 3 || p.layerId === 4 || p.layerId === 48)) {
         const values: number[] = [];
         const walk = (value: unknown): void => {
           if (Array.isArray(value)) {
@@ -68,14 +69,25 @@ export function buildFootprints(documents: Document[]): Map<string, FootprintGeo
           const xs = values.filter((_, i) => i % 2 === 0);
           const ys = values.filter((_, i) => i % 2 === 1);
           const next = { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
-          body = body
-            ? {
-                minX: Math.min(body.minX, next.minX),
-                minY: Math.min(body.minY, next.minY),
-                maxX: Math.max(body.maxX, next.maxX),
-                maxY: Math.max(body.maxY, next.maxY),
-              }
-            : next;
+          if (p.layerId === 48) {
+            shapeBox = shapeBox
+              ? {
+                  minX: Math.min(shapeBox.minX, next.minX),
+                  minY: Math.min(shapeBox.minY, next.minY),
+                  maxX: Math.max(shapeBox.maxX, next.maxX),
+                  maxY: Math.max(shapeBox.maxY, next.maxY),
+                }
+              : next;
+          } else {
+            silkBox = silkBox
+              ? {
+                  minX: Math.min(silkBox.minX, next.minX),
+                  minY: Math.min(silkBox.minY, next.minY),
+                  maxX: Math.max(silkBox.maxX, next.maxX),
+                  maxY: Math.max(silkBox.maxY, next.maxY),
+                }
+              : next;
+          }
         }
         continue;
       }
@@ -95,6 +107,7 @@ export function buildFootprints(documents: Document[]): Map<string, FootprintGeo
         padAngle: num(p.padAngle),
       });
     }
+    const body = shapeBox ?? silkBox;
     if (pads.length > 0 || body) out.set(head.uuid, { uuid: head.uuid, pads, bodyBBox: body });
   }
   return out;

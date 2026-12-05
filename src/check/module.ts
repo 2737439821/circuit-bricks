@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import type { ModulePackage } from "../module/read.ts";
+import { readReview, type ReviewRecord } from "./review.ts";
 
 export type IssueLevel = "error" | "warn" | "review";
 
@@ -20,6 +21,8 @@ export interface ModuleReport {
   version: string;
   dir: string;
   decisionRequired: boolean;
+  libraryReady: boolean;
+  review: ReviewRecord | null;
   summary: { error: number; warn: number; review: number };
   issues: CheckIssue[];
 }
@@ -56,11 +59,26 @@ export function checkModule(pkg: ModulePackage): ModuleReport {
     }
   }
   if (overlaps.length > 0) {
+    const padOverlaps: string[] = [];
+    for (const [a, b] of overlaps) {
+      const padsA = pads.filter((p) => p.designator === a && p.x !== undefined && p.y !== undefined);
+      const padsB = pads.filter((p) => p.designator === b && p.x !== undefined && p.y !== undefined);
+      const hit = padsA.some((pa) =>
+        padsB.some(
+          (pb) =>
+            Math.abs(pa.x! - pb.x!) < ((pa.width ?? 0) + (pb.width ?? 0)) / 2 &&
+            Math.abs(pa.y! - pb.y!) < ((pa.height ?? 0) + (pb.height ?? 0)) / 2,
+        ),
+      );
+      if (hit) padOverlaps.push(`${a}-${b}`);
+    }
     issues.push({
       code: "body-overlap",
       level: "review",
-      message: `${overlaps.length} 对器件丝印/本体包围盒重叠，需要用户决定是否调整模块布局`,
-      details: overlaps.map(([a, b]) => `${a}-${b}`),
+      message:
+        `${overlaps.length} 对器件本体框重叠，需要用户决定是否调整模块布局` +
+        (padOverlaps.length === 0 ? "；未发现焊盘重叠" : `；其中 ${padOverlaps.length} 对焊盘也重叠`),
+      details: { pairs: overlaps.map(([a, b]) => `${a}-${b}`), padOverlaps },
     });
   } else if (withBox.length === 0) {
     issues.push({ code: "body-bbox-missing", level: "warn", message: "模块没有器件本体包围盒，无法做重叠检查" });
@@ -136,13 +154,90 @@ export function checkModule(pkg: ModulePackage): ModuleReport {
     issues.push({ code: "manifest-unreadable", level: "error", message: "module.yaml 读不出来" });
   }
 
+  // 5. 原理图侧的安全/可靠性/可用性检查
+  const sch = pkg.sch;
+  const schDesignators = new Set((sch.components ?? []).map((c) => c.designator));
+  const layoutDesignators = new Set(layout.components.map((c) => c.designator));
+  const missingInLayout = [...schDesignators].filter((d) => !layoutDesignators.has(d));
+  const missingInSch = [...layoutDesignators].filter((d) => !schDesignators.has(d));
+  if (missingInLayout.length || missingInSch.length) {
+    issues.push({
+      code: "sch-pcb-designator-mismatch",
+      level: "error",
+      message: "原理图和 PCB 的位号不一致",
+      details: { missingInLayout, missingInSch },
+    });
+  }
+  if (!sch.components || sch.components.length === 0) {
+    issues.push({ code: "schematic-empty", level: "error", message: "原理图切片没有器件" });
+  }
+  const emptyNetWires = (sch.wires ?? []).filter((w) => !w.net).length;
+  const namedWires = (sch.wires ?? []).filter((w) => w.net).length;
+  if (emptyNetWires > 0 && namedWires === 0) {
+    issues.push({
+      code: "schematic-wire-without-net",
+      level: "warn",
+      message: `${emptyNetWires} 根导线都没有网络名，网表可能不可用`,
+    });
+  }
+  const netCounts = new Map<string, number>();
+  for (const pad of pads) {
+    if (!pad.net) continue;
+    netCounts.set(pad.net, (netCounts.get(pad.net) ?? 0) + 1);
+  }
+  const singlePinNets = [...netCounts.entries()].filter(([, n]) => n === 1).map(([net]) => net);
+  if (singlePinNets.length > 0) {
+    issues.push({
+      code: "single-pin-net",
+      level: "warn",
+      message: `${singlePinNets.length} 个网络只连了一个焊盘，可能是测试点或漏连`,
+      details: singlePinNets,
+    });
+  }
+  if (![...netCounts.keys()].some((net) => net.toUpperCase() === "GND")) {
+    issues.push({ code: "no-ground-net", level: "warn", message: "模块没有 GND 网络" });
+  }
+
+  // 6. 人工复审闸门
+  const review = readReview(pkg.dir);
+  const reviewIssues = issues.filter((i) => i.level === "review");
+  let decisionRequired = reviewIssues.length > 0;
+  if (reviewIssues.length > 0) {
+    if (!review) {
+      issues.push({
+        code: "review-pending",
+        level: "review",
+        message: "存在需要用户决定的风险，还没有人工复审记录",
+      });
+      decisionRequired = true;
+    } else if (review.status === "rejected") {
+      issues.push({
+        code: "review-rejected",
+        level: "error",
+        message: `人工复审拒绝：${review.note || "未填写原因"}`,
+        details: review,
+      });
+      decisionRequired = true;
+    } else {
+      decisionRequired = false;
+    }
+  } else if (!review) {
+    issues.push({
+      code: "library-review-missing",
+      level: "warn",
+      message: "还没有人工复审记录，不能入库",
+    });
+  }
+
   const summary = { error: 0, warn: 0, review: 0 };
   for (const issue of issues) summary[issue.level] += 1;
   return {
     module: pkg.name,
     version: pkg.version,
     dir: pkg.dir,
-    decisionRequired: summary.review > 0,
+    decisionRequired,
+    libraryReady: summary.error === 0 && review?.status === "approved",
+    review,
     summary,
     issues,
   };

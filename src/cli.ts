@@ -16,6 +16,7 @@ import { extractModule } from "./extract/extract.ts";
 import { writeModule } from "./format/module.ts";
 import { readModulePackage } from "./module/read.ts";
 import { checkModule } from "./check/module.ts";
+import { writeReview } from "./check/review.ts";
 import { buildSyncPlan } from "./sync/plan.ts";
 import { buildSyncScript } from "./sync/script.ts";
 import { readBoardPlan } from "./assemble/plan.ts";
@@ -32,6 +33,7 @@ function usage(): never {
       "  node src/cli.ts sync <模块目录> [--cbb-name 名称] [--offset 300] [--out out/sync]",
       "  node src/cli.ts assemble <board.yaml> [--out out/assemble]",
       "  node src/cli.ts check <模块目录> [--out out/checks] [--strict]",
+      "  node src/cli.ts review <模块目录> --approve|--reject --reviewer 名字 [--note 说明] [--force]",
       "工程：.eprj3 文件夹、.epcb2、.epru、.epro2",
     ].join("\n"),
   );
@@ -57,10 +59,38 @@ function takeFlag(args: string[], name: string): string | undefined {
 function main(): void {
   const argv = process.argv.slice(2);
   const cmd = argv.shift();
-  if (cmd !== "inspect" && cmd !== "extract" && cmd !== "sync" && cmd !== "assemble" && cmd !== "check") usage();
+  if (cmd !== "inspect" && cmd !== "extract" && cmd !== "sync" && cmd !== "assemble" && cmd !== "check" && cmd !== "review") usage();
 
   const projectPath = argv.shift();
   if (!projectPath) usage();
+
+  if (cmd === "review") {
+    const approve = argv.includes("--approve");
+    const reject = argv.includes("--reject");
+    const force = argv.includes("--force");
+    const reviewer = takeFlag(argv, "--reviewer");
+    const note = takeFlag(argv, "--note") ?? "";
+    if (approve === reject) usage();
+    if (!reviewer) {
+      console.error("需要 --reviewer");
+      process.exit(2);
+    }
+    const pkg = readModulePackage(projectPath);
+    const report = checkModule(pkg);
+    if (approve && report.summary.error > 0 && !force) {
+      console.error("模块有 error 级问题，不能直接批准；如确认要批准，加 --force");
+      process.exit(1);
+    }
+    const record = writeReview(pkg.dir, {
+      module: pkg.name,
+      status: approve ? "approved" : "rejected",
+      reviewer,
+      note,
+      issues: report.issues.filter((i) => i.level !== "warn").map((i) => i.code),
+    });
+    console.log(JSON.stringify({ module: pkg.name, review: record }, null, 2));
+    return;
+  }
 
   if (cmd === "check") {
     const out = takeFlag(argv, "--out") ?? "out/checks";

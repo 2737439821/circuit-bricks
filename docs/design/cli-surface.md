@@ -137,6 +137,22 @@ node src/cli.ts check out/modules/555-breathing-led --strict
 
 检查项和级别见 [module-check-v0.md](module-check-v0.md)。`body-overlap` 是 `review` 级别，会设 `decisionRequired=true`，由用户决定保留源布局还是修改模块。
 
+## review
+
+记录人工复审结论，写入模块包根目录的 `review.json`。批准后 `check` 的 `decisionRequired` 变 false，`libraryReady` 才会变 true。
+
+```bash
+node src/cli.ts review out/modules/555-breathing-led --approve --reviewer "张三" --note "接受 C9-U2 间距"
+node src/cli.ts review out/modules/555-breathing-led --reject --reviewer "张三" --note "需要移动 C9"
+```
+
+| 参数 | 说明 |
+|---|---|
+| `--approve` / `--reject` | 二选一 |
+| `--reviewer` | 必填，复审人 |
+| `--note` | 复审说明 |
+| `--force` | 有 error 时仍批准，需写清原因 |
+
 ## 测试与类型检查
 
 ```bash
@@ -154,6 +170,7 @@ npm run typecheck
 | `sync` | 模块包 → CBB 同步脚本 | 已实现（v0 生成脚本，执行需登录 EDA） |
 | `assemble` | 装配计划 → 铺模块/导入 PCB 脚本 | 已实现脚本生成；整板导入待空工程复验 |
 | `check` | 模块包可靠性检查 | 已实现 |
+| `review` | 记录人工复审结论 | 已实现 |
 | `plan` | 需求 → 装配计划 `board.yaml` | 未实现 |
 | `assemble` | 装配计划 → 整板工程 | 未实现 |
 | `validate` | 契约、ERC/DRC、网表、布局比对 | 未实现 |

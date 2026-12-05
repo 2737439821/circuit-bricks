@@ -13,13 +13,21 @@
 
 | code | 级别 | 含义 |
 |---|---|---|
-| `body-overlap` | `review` | 器件丝印/本体包围盒重叠，需要用户决定是否调整布局 |
+| `body-overlap` | `review` | 器件本体框重叠，需要用户决定是否调整布局；报告会区分焊盘是否也重叠 |
 | `body-bbox-missing` | `warn` | 模块没有器件本体包围盒，无法做重叠检查 |
 | `pad-disconnected` | `warn` | 焊盘没有同网络走线端点，可能靠覆铜连接，也可能漏连 |
 | `outline-coverage` | `error` | 焊盘或器件落在板框外 |
 | `outline-missing` | `error` | 模块缺少板框 |
 | `interface-port-missing` | `warn` | 接口没有 port 坐标 |
 | `manifest-unreadable` | `error` | `module.yaml` 读不出来 |
+| `sch-pcb-designator-mismatch` | `error` | 原理图和 PCB 的位号不一致 |
+| `schematic-empty` | `error` | 原理图切片没有器件 |
+| `schematic-wire-without-net` | `warn` | 所有导线都没有网络名 |
+| `single-pin-net` | `warn` | 网络只连了一个焊盘，可能是测试点或漏连 |
+| `no-ground-net` | `warn` | 模块没有 GND 网络 |
+| `review-pending` | `review` | 有风险但还没有人工复审 |
+| `review-rejected` | `error` | 人工复审拒绝 |
+| `library-review-missing` | `warn` | 没有复审记录，不能入库 |
 
 ## 输出
 
@@ -48,10 +56,24 @@
 
 | 模块 | 结果 |
 |---|---|
-| `555-breathing-led` | 1 条 `body-overlap`（7 对），`decisionRequired=true` |
-| `usb-c-5v-input` | 1 条 `body-overlap`（2 对），`decisionRequired=true` |
+| `555-breathing-led` | 1 对本体框重叠（C9-U2），焊盘不重叠；`decisionRequired=true`，`libraryReady=false` |
+| `usb-c-5v-input` | 没有重叠；没有人工复审，`libraryReady=false` |
 
-两个模块的焊盘连通性和板框覆盖都通过。
+本体框优先取 `Component Shape` 层（48），没有时回退到顶层丝印。555 用丝印文字框会报 7 对，换成物理外形框后只剩 1 对 C9-U2，且焊盘不重叠——这是本体/庭院间距问题，不是短路风险。
+
+## 人工复审
+
+```bash
+node src/cli.ts review out/modules/555-breathing-led --approve \
+  --reviewer "张三" --note "接受 C9-U2 的本体间距"
+node src/cli.ts review out/modules/555-breathing-led --reject \
+  --reviewer "张三" --note "需要移动 C9 并重新布线"
+```
+
+- `review.json` 写在模块包根目录，跟着模块走。
+- 批准后 `decisionRequired` 变 false；再次 `check` 时 `libraryReady` 才会变 true。
+- 有 `error` 时不能直接批准，需要 `--force` 并写清原因。
+- 入库前必须 `libraryReady=true`；目前 `library` 命令还没实现，这一步是后续闸门。
 
 ## 策略
 
