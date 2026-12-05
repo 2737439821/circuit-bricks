@@ -4,7 +4,7 @@
 
 参赛话题：#嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛
 
-> **项目状态：开发中，2026-12-04 立项。**
+> **项目状态：开发中，2026-12-05 已提交报名立项（审核中）。**
 > 本文的“目标”和“计划”描述的是立项目标，对应功能尚未实现。完成情况以[目标验收表](docs/acceptance.md)为准，只有通过验证的项目才会标记为已验证并附上证据。
 
 ## 这是什么
@@ -127,6 +127,7 @@ circuit-bricks/
 ├── README.md
 ├── docs/
 │   ├── acceptance.md    目标验收表
+│   ├── registration.md  报名立项提交稿
 │   ├── architecture/    目标架构图，说明见 docs/architecture/README.md
 │   │   ├── circuitbricks-architecture.html  交互版
 │   │   ├── circuitbricks-architecture.png   预览图
