@@ -61,32 +61,64 @@ await step('components', async () => {
   return PLAN.components.length;
 });
 
+const pinMap = new Map();
+await step('pins', async () => {
+  for (const c of PLAN.components) {
+    const res = await eda.sch_SourcePrimitiveComponent.get({ ...id, designator: c.designator });
+    if (!res.ok) throw new Error(c.designator + ': ' + res.error.code + ' ' + res.error.message);
+    for (const pin of res.value.pins || []) {
+      pinMap.set(c.designator + '.' + pin.pinNumber, { x: pin.x, y: pin.y });
+    }
+  }
+  return pinMap.size;
+});
+
 await step('wires', async () => {
-  let count = 0; const errors = [];
-  for (const w of PLAN.wires) {
-    for (const s of w.segments) {
-      const res = await eda.sch_SourcePrimitiveWire.add({
-        ...id,
-        line: [[s.x1 + PLAN.offset, s.y1 + PLAN.offset], [s.x2 + PLAN.offset, s.y2 + PLAN.offset]],
-        ...(w.net ? { net: w.net } : {}),
-      });
-      if (res.ok) count++;
-      else errors.push(w.net + ': ' + res.error.code + ' ' + res.error.message);
+  const byNet = new Map();
+  for (const p of PLAN.pads) {
+    if (!p.net) continue;
+    const pos = pinMap.get(p.designator + '.' + p.pad);
+    if (!pos) continue;
+    if (!byNet.has(p.net)) byNet.set(p.net, []);
+    byNet.get(p.net).push(pos);
+  }
+  let count = 0;
+  const errors = [];
+  for (const [net, pins] of byNet) {
+    if (pins.length < 2) continue;
+    const sorted = [...pins].sort((a, b) => a.x - b.x || a.y - b.y);
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const a = sorted[i];
+      const b = sorted[i + 1];
+      if (a.x !== b.x) {
+        const res = await eda.sch_SourcePrimitiveWire.add({ ...id, line: [[a.x, a.y], [b.x, a.y]], net });
+        if (res.ok) count++;
+        else errors.push(net + ': ' + res.error.code + ' ' + res.error.message);
+      }
+      if (a.y !== b.y) {
+        const res = await eda.sch_SourcePrimitiveWire.add({ ...id, line: [[b.x, a.y], [b.x, b.y]], net });
+        if (res.ok) count++;
+        else errors.push(net + ': ' + res.error.code + ' ' + res.error.message);
+      }
     }
   }
   if (errors.length) throw new Error(errors.slice(0, 4).join(' | '));
   return count;
 });
 
-await step('ports', async () => {
-  const errors = [];
-  for (const p of PLAN.ports) {
+await step('flags', async () => {
+  const portNets = new Set(PLAN.ports.map((p) => p.net));
+  const seen = new Set();
+  for (const p of PLAN.pads) {
+    if (!p.net || !portNets.has(p.net) || seen.has(p.net)) continue;
+    const pos = pinMap.get(p.designator + '.' + p.pad);
+    if (!pos) continue;
+    seen.add(p.net);
     const type = p.net === 'GND' ? ESCH_SourcePrimitiveComponentNetFlagType.GROUND : ESCH_SourcePrimitiveComponentNetFlagType.POWER;
-    const res = await eda.sch_SourcePrimitiveComponent.addNetFlag({ ...id, type, net: p.net, x: p.x + PLAN.offset, y: p.y + PLAN.offset });
-    if (!res.ok) errors.push(p.net + ': ' + res.error.code + ' ' + res.error.message);
+    const res = await eda.sch_SourcePrimitiveComponent.addNetFlag({ ...id, type, net: p.net, x: pos.x, y: pos.y });
+    if (!res.ok) throw new Error(p.net + ': ' + res.error.code + ' ' + res.error.message);
   }
-  if (errors.length) throw new Error(errors.slice(0, 4).join(' | '));
-  return PLAN.ports.length;
+  return seen.size;
 });
 
 await step('saveSch', async () => {

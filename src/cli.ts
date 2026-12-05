@@ -78,7 +78,8 @@ function main(): void {
           bytes: script.length,
           counts: {
             components: plan.components.length,
-            wires: plan.wires.reduce((n, w) => n + w.segments.length, 0),
+            pads: plan.pads.length,
+            nets: new Set(plan.pads.filter((p) => p.net).map((p) => p.net)).size,
             ports: plan.ports.length,
             tracks: plan.tracks.length,
             vias: plan.vias.length,

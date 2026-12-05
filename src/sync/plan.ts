@@ -21,6 +21,7 @@ export interface SyncPlan {
   cbbName: string;
   offset: number;
   components: SyncComponent[];
+  pads: Array<{ designator: string; pad: string; net: string }>;
   wires: Array<{ net: string; segments: Array<{ x1: number; y1: number; x2: number; y2: number }> }>;
   ports: Array<{ net: string; x: number; y: number }>;
   tracks: Array<{ net: string; layer: number; width: number; start: [number, number]; end: [number, number] }>;
@@ -80,6 +81,7 @@ export function buildSyncPlan(pkg: ModulePackage, opts: SyncOptions = {}): SyncP
     cbbName: opts.cbbName ?? pkg.name,
     offset: opts.offset ?? 300,
     components,
+    pads: (pkg.layout.pads ?? []).map((p) => ({ designator: String(p.designator), pad: String(p.pad), net: String(p.net ?? "") })),
     wires: pkg.sch.wires,
     ports: pkg.sch.ports,
     tracks: pkg.layout.tracks,

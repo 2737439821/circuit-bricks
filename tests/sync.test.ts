@@ -21,6 +21,11 @@ function samplePackage(): ModulePackage {
         { designator: "R1", device: "0603WAF5101T5E_C21190", x: 295, y: 345, angle: 180, layer: 1 },
         { designator: "J1", device: "TYPE-C-31-M-12", x: 100, y: 270, angle: 270, layer: 1 },
       ],
+      pads: [
+        { designator: "R1", pad: "1", net: "GND", x: 324.66, y: 345 },
+        { designator: "R1", pad: "2", net: "VBUS", x: 265.34, y: 345 },
+        { designator: "J1", pad: "A4B9", net: "VBUS", x: 385, y: 500 },
+      ],
       tracks: [{ net: "VBUS", layer: 1, width: 10, start: [100, 270], end: [150, 270] }],
       vias: [],
       pours: [{ net: "GND", layer: 1, name: "GND_TOP", path: [0, 0, "L", 0, 445, 485, 445, 485, 0, 0, 0] }],
@@ -47,6 +52,7 @@ test("同步计划：位号对齐、器件名去料号后缀、PCB 坐标独立"
       ["R1", "0603WAF5101T5E", 295, 345, 180],
     ],
   );
+  assert.equal(plan.pads.length, 3);
   assert.equal(plan.wires.length, 1);
   assert.equal(plan.ports.length, 1);
   assert.equal(plan.tracks.length, 1);
@@ -63,7 +69,8 @@ test("同步计划：原理图和 PCB 位号不一致时报错", () => {
 test("同步脚本：包含建 CBB、器件、板框和 PCB 布局，且语法可解析", () => {
   const script = buildSyncScript(buildSyncPlan(samplePackage()));
   assert.match(script, /lib_Cbb\.create/);
-  assert.match(script, /sch_SourcePrimitiveComponent\.add/);
+  assert.match(script, /sch_SourcePrimitiveComponent\.get/);
+  assert.match(script, /pinMap/);
   assert.match(script, /sch_SourcePrimitiveWire\.add/);
   assert.match(script, /pcb_PrimitivePolyline\.create/);
   assert.match(script, /pcb_PrimitivePour\.create/);

@@ -94,7 +94,7 @@ node src/cli.ts sync out/modules/usb-c-5v-input \
 }
 ```
 
-生成的脚本做这些事：建 CBB、放器件/导线/网络符号、保存原理图、导入 PCB、按 `layout.json` 的 PCB 坐标落位、画板框、放走线和过孔、保存、回读。执行：
+生成的脚本做这些事：建 CBB、放器件、读实际引脚坐标后按网络重连导线、放网络符号、保存原理图、导入 PCB、按 `layout.json` 的 PCB 坐标落位、画板框、放覆铜/走线/过孔、保存、回读。原理图布线不照搬源图的坐标，按实际引脚连通性生成。
 
 ```bash
 lceda-pro open --headless true
