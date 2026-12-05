@@ -44,7 +44,8 @@ v0 从 `.eprj3` / `.epru` / `.epro2` 的 PCB 和原理图图页一起提炼，�
 | `interfaces[].peers` | 模块外接在同一网络上的焊盘，用于确认接口对接关系 |
 | `interfaces[].port` | 接口网络在 PCB 上的第一个焊盘坐标，相对模块锚点；有焊盘几何时才有 |
 | `nets.interface` / `nets.internal` | 接口网络与模块内部网络 |
-| `components[]` | 位号、器件名、相对坐标、角度、层 |
+| `components[]` | 位号、器件名、相对坐标、角度、层；`bodyBBox` 是丝印本体包围盒（没有丝印时退回焊盘包围盒） |
+| `component-body-overlap` | 选中器件的丝印/本体包围盒两两重叠的对数；源工程布局重叠会如实报出，不阻断提炼 |
 | `bom[]` | BOM 行：位号列表、数量、器件名、嘉立创料号（能从器件名解析出来时） |
 | `counts` | 器件、焊盘、网络、走线、过孔计数；区分接口网络和内部网络；有原理图时带 `schComponents`、`schWires`、`schPorts`；BOM 行数 |
 | `sch.units` / `sch.bbox` / `sch.anchor` | 原理图切片的单位（10 mil）、包围盒和锚点 |
@@ -94,6 +95,7 @@ v0 从 `.eprj3` / `.epru` / `.epro2` 的 PCB 和原理图图页一起提炼，�
 | `tracks-inside-bbox` | 走线都落在截取范围内 |
 | `layout-bbox` | 包围盒尺寸为正 |
 | `relative-roundtrip` | 相对坐标加锚点能还原源坐标（抽样） |
+| `component-body-overlap` | 报告丝印/本体包围盒重叠对数；源布局重叠不阻断，留给组装阶段判断 |
 | `schematic-slice` | 有原理图时：选中的位号都在原理图里，切片有导线和接口端口 |
 
 任何一项失败，CLI 以退出码 1 结束，不写模块包。

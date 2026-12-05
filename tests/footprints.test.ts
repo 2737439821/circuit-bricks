@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { placePads } from "../src/board/footprints.ts";
+import { placeBodyBox, placePads } from "../src/board/footprints.ts";
 
 const footprint = {
   uuid: "fp1",
@@ -30,4 +30,13 @@ test("焊盘绝对坐标：零角度只做平移", () => {
       ["2", 150, 200],
     ],
   );
+});
+
+test("丝印包围盒：按器件角度旋转", () => {
+  const fp = {
+    ...footprint,
+    bodyBBox: { minX: -100, minY: -50, maxX: 100, maxY: 50 },
+  };
+  const box = placeBodyBox({ x: 200, y: 200, angle: 90 }, fp);
+  assert.deepEqual(box, { minX: 150, minY: 100, maxX: 250, maxY: 300 });
 });

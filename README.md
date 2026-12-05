@@ -106,11 +106,12 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 - 真机探测 1–10 完成，记录在 [probes/](probes/README.md)。
 - 练习板改版 V2 完成，BOM、坐标文件、Gerber 已导出。
 - 目标架构图更新，说明见 [docs/architecture/](docs/architecture/README.md)。
-- 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局、原理图切片和 BOM，输出模块包；9 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
+- 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局、原理图切片和 BOM，输出模块包；15 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
 - CBB 同步和放置验证通过：把 USB-C 模块（5 器件、31 段导线、2 个端口、24 段走线）重放进个人库的测试复用模块，铺进测试工程 `261205Test` 并导入 PCB，5 个器件相对布局整体保持；测试 CBB 已删除。记录见 [docs/design/cbb-spike-2026-12-05.md](docs/design/cbb-spike-2026-12-05.md)。
 - 焊盘几何落地：从 FOOTPRINT 的 PAD 记录算绝对坐标，USB-C 模块 24/24、555 模块 32/32 焊盘都有坐标，接口带 `port`。连通性审计发现 USB-C 有 6 个 GND 焊盘没有走线端点，靠源工程覆铜连接。
 - 原理图重放改成**按实际引脚位置重连**：读每个器件引脚的实际坐标，按网络用 L 形正交线连接；GND/VBUS 不再被拆成 `$1N25` / `$1N10`。
 - `cb assemble` 装配脚本 v0 落地：`board.yaml` 指定目标工程、模块 CBB 和放置位置，生成「铺模块图页 → 导入 PCB」的 EDA 脚本；命令不连 EDA，端到端导入等一个新的空工程复验。格式见 [assembly-plan-v0.md](docs/design/assembly-plan-v0.md)。
+- 丝印本体包围盒落地：从 FOOTPRINT 的顶层丝印 POLY/FILL 算每个器件的本体框，随 `components[].bodyBBox` 输出；提炼时报告重叠对数。实测 555 模块源布局已有 7 对重叠（U2-C3、U2-C9、C3-C5、C3-R6、R5-R6、D1-R8、Q1-Q2），USB-C 有 2 对，说明截图里的重叠来自源布局，不是导入漂移。下一步用这些框做组装阶段的模块间距限制。
 - CBB 的 DRC 从 44 条降到 **6 条**：包围盒把焊盘外形算进去，覆铜改到走线放完之后重建；剩下 6 条都是 USB-C 混合封装 SMD 端子的未连接，下一步按同号通孔焊盘补短线或标 no-connect。
 - `cb sync` 脚本原型落地：模块包加板框，`sync` 生成 EDA invoke 脚本；实测生成脚本能建 CBB、按 PCB 坐标落位、画板框、放 24 段走线和 2 块覆铜，回读 5 个器件、1 条板框、2 块覆铜。DRC 仍未通过，下一步对齐网络。
 
@@ -194,7 +195,7 @@ npm test
 npm run typecheck
 ```
 
-`npm test` 跑 14 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，同步脚本输出到 `out/sync/`，装配脚本输出到 `out/assemble/`，都已在 `.gitignore` 里，不入库。
+`npm test` 跑 15 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，同步脚本输出到 `out/sync/`，装配脚本输出到 `out/assemble/`，都已在 `.gitignore` 里，不入库。
 
 当前可运行的是提炼切片、同步脚本生成和装配脚本生成：从工程提取模块包（PCB 布局、原理图切片、BOM），把模块包整理成 CBB 同步脚本，再按装配计划生成「铺模块 → 导入 PCB」的脚本；三步都不需要打开工程。
 

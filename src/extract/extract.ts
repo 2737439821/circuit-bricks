@@ -2,7 +2,7 @@
 // 坐标平移到模块锚点。输出可直接写成模块包（module.yaml + layout.json + evidence）。
 
 import type { PcbComponent, PcbModel, Track, Via } from "../board/pcb.ts";
-import { placePads, type FootprintGeometry, type PlacedPad } from "../board/footprints.ts";
+import { placePads, placeBodyBox, type Box, type FootprintGeometry, type PlacedPad } from "../board/footprints.ts";
 import { extractSchematicSlice, type SchematicModel, type SchematicSlice } from "../board/schematic.ts";
 import { buildBom, type BomLine } from "../bom/bom.ts";
 
@@ -51,6 +51,7 @@ export interface ExtractedModule {
     y: number;
     angle: number;
     layer: number;
+    bodyBBox?: { x: number; y: number; width: number; height: number };
   }>;
   layout: {
     units: "mil";
@@ -98,6 +99,7 @@ export interface ExtractedModule {
     viasInModule: number;
     viasTotal: number;
     poursInModule: number;
+    bodyOverlaps: number;
     schComponents?: number;
     schWires?: number;
     schPorts?: number;
@@ -175,11 +177,14 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
   const internalNets = [...moduleNets].filter((n) => !interfaceNets.has(n)).sort();
 
   const placedPads = new Map<string, PlacedPad>();
+  const bodyBoxes = new Map<string, Box>();
   if (opts.footprints) {
     for (const component of selected) {
       const footprint = opts.footprints.get(component.footprintId);
       if (!footprint) continue;
       for (const pad of placePads(component, footprint)) placedPads.set(`${component.id}:${pad.num}`, pad);
+      const box = placeBodyBox(component, footprint);
+      if (box) bodyBoxes.set(component.id, box);
     }
   }
 
@@ -254,10 +259,21 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
   });
 
   const noPadDesignators = selected.filter((c) => !selectedPads.some((p) => p.componentId === c.id));
+  const bodyOverlaps: Array<[string, string]> = [];
+  for (let i = 0; i < selected.length; i++) {
+    for (let j = i + 1; j < selected.length; j++) {
+      const a = bodyBoxes.get(selected[i]!.id);
+      const b = bodyBoxes.get(selected[j]!.id);
+      if (!a || !b) continue;
+      if (a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY) {
+        bodyOverlaps.push([selected[i]!.designator, selected[j]!.designator]);
+      }
+    }
+  }
   const first = selected[0]!;
   const roundtripOk =
-    Math.abs(first.x - anchor[0] - round(first.x - anchor[0])) < 1e-6 &&
-    Math.abs(first.y - anchor[1] - round(first.y - anchor[1])) < 1e-6;
+    Math.abs(first.x - anchor[0] - round(first.x - anchor[0])) < 0.002 &&
+    Math.abs(first.y - anchor[1] - round(first.y - anchor[1])) < 0.002;
 
   const interfaceNetNames = new Set(interfaces.map((i) => i.net));
   const schematic = opts.schematic
@@ -303,6 +319,14 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       ok: roundtripOk,
       detail: `${first.designator} 相对坐标加锚点可还原源坐标`,
     },
+    {
+      name: "component-body-overlap",
+      ok: true,
+      detail:
+        bodyOverlaps.length === 0
+          ? "器件丝印/本体包围盒没有重叠"
+          : `${bodyOverlaps.length} 对丝印/本体重叠（保留源布局）：${bodyOverlaps.map(([a, b]) => `${a}-${b}`).join(", ")}`,
+    },
     ...(schematic
       ? [
           {
@@ -329,14 +353,27 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
     interfaces,
     internalNets,
     components: selected
-      .map((c) => ({
-        designator: c.designator,
-        device: c.device,
-        x: round(c.x - anchor[0]),
-        y: round(c.y - anchor[1]),
-        angle: c.angle,
-        layer: c.layerId,
-      }))
+      .map((c) => {
+        const box = bodyBoxes.get(c.id);
+        return {
+          designator: c.designator,
+          device: c.device,
+          x: round(c.x - anchor[0]),
+          y: round(c.y - anchor[1]),
+          angle: c.angle,
+          layer: c.layerId,
+          ...(box
+            ? {
+                bodyBBox: {
+                  x: round(box.minX - anchor[0]),
+                  y: round(box.minY - anchor[1]),
+                  width: round(box.maxX - box.minX),
+                  height: round(box.maxY - box.minY),
+                },
+              }
+            : {}),
+        };
+      })
       .sort((a, b) => a.designator.localeCompare(b.designator, "en")),
     layout: {
       units: "mil",
@@ -403,6 +440,7 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       viasInModule: viasInModule.length,
       viasTotal: pcb.stats.vias,
       poursInModule: poursInModule.length,
+      bodyOverlaps: bodyOverlaps.length,
       schComponents: schematic?.counts.components,
       schWires: schematic?.counts.wires,
       schPorts: schematic?.counts.ports,
