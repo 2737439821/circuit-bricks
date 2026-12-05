@@ -5,6 +5,7 @@
 
 import { loadProject } from "./eprj3/project.ts";
 import { buildPcb } from "./board/pcb.ts";
+import { buildSchematic } from "./board/schematic.ts";
 import { extractModule } from "./extract/extract.ts";
 import { writeModule } from "./format/module.ts";
 import { relative, isAbsolute, basename } from "node:path";
@@ -79,6 +80,7 @@ function main(): void {
   const out = takeFlag(argv, "--out") ?? "out/modules";
   const marginText = takeFlag(argv, "--margin");
   const trackMarginText = takeFlag(argv, "--track-margin");
+  const schMarginText = takeFlag(argv, "--sch-margin");
   const title = takeFlag(argv, "--title");
   const description = takeFlag(argv, "--description");
   const license = takeFlag(argv, "--license") ?? "MIT";
@@ -87,6 +89,7 @@ function main(): void {
 
   const project = loadProject(projectPath);
   const pcb = buildPcb(project.pcb);
+  const schematic = project.schematicPage ? buildSchematic(project.schematicPage) : undefined;
   const module = extractModule(pcb, {
     designators: designators.split(","),
     name,
@@ -96,6 +99,8 @@ function main(): void {
     license,
     margin: marginText ? Number(marginText) : undefined,
     trackMargin: trackMarginText ? Number(trackMarginText) : undefined,
+    schematic,
+    schMargin: schMarginText ? Number(schMarginText) : undefined,
     sourceFile: portableSourcePath(project.sourcePath),
     sourceSha256: project.sourceSha256,
   });
@@ -113,6 +118,13 @@ function main(): void {
         counts: module.counts,
         interfaces: module.interfaces.map((i) => i.net),
         internalNets: module.internalNets,
+        sch: module.schematic
+          ? {
+              components: module.schematic.counts.components,
+              wires: module.schematic.counts.wires,
+              ports: module.schematic.counts.ports,
+            }
+          : null,
         validation: module.validation.ok ? "pass" : "fail",
       },
       null,

@@ -9,8 +9,9 @@ test("解析记录流：删除记录被标记，DOCHEAD 分段", () => {
   const deletedRows = rows.filter((r) => r.deleted);
   assert.equal(deletedRows.length, 1);
   const docs = splitDocuments(rows);
-  assert.equal(docs.length, 1);
+  assert.equal(docs.length, 2);
   assert.equal((docs[0]!.head as { docType?: string }).docType, "PCB");
+  assert.equal((docs[1]!.head as { docType?: string }).docType, "SCH_PAGE");
 });
 
 test("PAD_NET 的 id 是 JSON 数组字符串", () => {

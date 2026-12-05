@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { loadProject } from "../src/eprj3/project.ts";
 import { buildPcb } from "../src/board/pcb.ts";
+import { buildSchematic } from "../src/board/schematic.ts";
 import { extractModule } from "../src/extract/extract.ts";
 import { miniPcb } from "./fixture.ts";
 
@@ -39,10 +40,13 @@ test("提炼模块：接口网络、相对坐标、包围盒裁剪", () => {
   try {
     const project = loadProject(file);
     const pcb = buildPcb(project.pcb);
+    const schematic = project.schematicPage ? buildSchematic(project.schematicPage) : undefined;
     const module = extractModule(pcb, {
       designators: ["U1", "R1"],
       name: "vin-front-end",
       margin: 100,
+      schematic,
+      schMargin: 10,
       sourceFile: file,
       sourceSha256: project.sourceSha256,
     });
@@ -70,6 +74,25 @@ test("提炼模块：接口网络、相对坐标、包围盒裁剪", () => {
     assert.deepEqual(midPins, [{ designator: "R1", pad: "2" }]);
     const midPeers = module.interfaces.find((i) => i.net === "MID")!.peers;
     assert.deepEqual(midPeers, [{ designator: "C1", pad: "1" }]);
+
+    // 原理图切片：两个器件、三根导线；MID 和 GND 各裁出一个接口端口
+    assert.ok(module.schematic);
+    assert.equal(module.schematic!.counts.components, 2);
+    assert.equal(module.schematic!.counts.wires, 3);
+    assert.equal(module.schematic!.counts.ports, 2);
+    assert.equal(module.schematic!.counts.clippedSegments, 2);
+    assert.deepEqual(module.schematic!.bbox, [0, 0, 120, 20]);
+    assert.deepEqual(
+      module.schematic!.components.map((c) => [c.designator, c.x, c.y]),
+      [
+        ["R1", 110, 10],
+        ["U1", 10, 10],
+      ],
+    );
+    assert.deepEqual(
+      module.schematic!.ports.map((p) => p.net).sort(),
+      ["GND", "MID"],
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

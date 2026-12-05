@@ -40,6 +40,18 @@ export function toModuleYaml(module: ExtractedModule): Record<string, unknown> {
     },
     components: module.components,
     counts: module.counts,
+    ...(module.schematic
+      ? {
+          sch: {
+            units: module.schematic.units,
+            bbox: module.schematic.bbox,
+            anchor: module.schematic.anchor,
+            margin: module.schematic.margin,
+            ports: module.schematic.ports,
+            counts: module.schematic.counts,
+          },
+        }
+      : {}),
     evidence: {
       level: "L1",
       validation: module.validation.ok ? "pass" : "fail",
@@ -64,9 +76,33 @@ export function toLayoutJson(module: ExtractedModule): Record<string, unknown> {
 export function writeModule(module: ExtractedModule, outRoot: string): string {
   const dir = join(outRoot, module.name);
   mkdirSync(join(dir, "evidence"), { recursive: true });
+  if (module.schematic) mkdirSync(join(dir, "sch"), { recursive: true });
   const yamlText = stringify(toModuleYaml(module), { lineWidth: 0 });
   writeFileSync(join(dir, "module.yaml"), `# CircuitBricks 模块包 v0\n${yamlText}`, "utf8");
   writeFileSync(join(dir, "layout.json"), JSON.stringify(toLayoutJson(module), null, 2) + "\n", "utf8");
+  if (module.schematic) {
+    writeFileSync(
+      join(dir, "sch", "schematic.json"),
+      JSON.stringify(
+        {
+          schema: "circuitbricks/schematic/v0",
+          units: module.schematic.units,
+          bbox: module.schematic.bbox,
+          anchor: module.schematic.anchor,
+          margin: module.schematic.margin,
+          components: module.schematic.components,
+          wires: module.schematic.wires,
+          labels: module.schematic.labels,
+          ports: module.schematic.ports,
+          counts: module.schematic.counts,
+          validation: module.schematic.validation,
+        },
+        null,
+        2,
+      ) + "\n",
+      "utf8",
+    );
+  }
   writeFileSync(
     join(dir, "evidence", "extraction.json"),
     JSON.stringify(

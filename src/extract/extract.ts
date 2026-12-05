@@ -2,6 +2,7 @@
 // 坐标平移到模块锚点。输出可直接写成模块包（module.yaml + layout.json + evidence）。
 
 import type { PcbComponent, PcbModel, Track, Via } from "../board/pcb.ts";
+import { extractSchematicSlice, type SchematicModel, type SchematicSlice } from "../board/schematic.ts";
 
 export interface ModulePin {
   designator: string;
@@ -57,6 +58,7 @@ export interface ExtractedModule {
     viaDiameter: number;
   }>;
   pads: Array<ModulePin & { net: string }>;
+  schematic?: SchematicSlice;
   counts: {
     components: number;
     pads: number;
@@ -68,6 +70,9 @@ export interface ExtractedModule {
     tracksTotal: number;
     viasInModule: number;
     viasTotal: number;
+    schComponents?: number;
+    schWires?: number;
+    schPorts?: number;
   };
   validation: {
     ok: boolean;
@@ -84,6 +89,8 @@ export interface ExtractOptions {
   license?: string;
   margin?: number;
   trackMargin?: number;
+  schematic?: SchematicModel;
+  schMargin?: number;
   sourceFile?: string;
   sourceSha256?: string;
 }
@@ -159,6 +166,14 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
     Math.abs(first.x - anchor[0] - round(first.x - anchor[0])) < 1e-6 &&
     Math.abs(first.y - anchor[1] - round(first.y - anchor[1])) < 1e-6;
 
+  const interfaceNetNames = new Set(interfaces.map((i) => i.net));
+  const schematic = opts.schematic
+    ? extractSchematicSlice(opts.schematic, designators, {
+        margin: opts.schMargin ?? 30,
+        interfaceNets: interfaceNetNames,
+      })
+    : undefined;
+
   const checks = [
     {
       name: "designators-found",
@@ -193,6 +208,15 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       ok: roundtripOk,
       detail: `${first.designator} 相对坐标加锚点可还原源坐标`,
     },
+    ...(schematic
+      ? [
+          {
+            name: "schematic-slice",
+            ok: schematic.validation.ok,
+            detail: `原理图切片：${schematic.counts.components} 个器件、${schematic.counts.wires} 根导线、${schematic.counts.ports} 个接口端口`,
+          },
+        ]
+      : []),
   ];
 
   return {
@@ -246,6 +270,7 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
     pads: selectedPads
       .map((p) => ({ designator: p.designator, pad: p.pad, net: p.net }))
       .sort((a, b) => a.designator.localeCompare(b.designator, "en") || a.pad.localeCompare(b.pad)),
+    schematic,
     counts: {
       components: selected.length,
       pads: selectedPads.length,
@@ -257,6 +282,9 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       tracksTotal: pcb.stats.tracks,
       viasInModule: viasInModule.length,
       viasTotal: pcb.stats.vias,
+      schComponents: schematic?.counts.components,
+      schWires: schematic?.counts.wires,
+      schPorts: schematic?.counts.ports,
     },
     validation: {
       ok: checks.every((c) => c.ok),
