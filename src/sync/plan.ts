@@ -1,0 +1,88 @@
+// 把模块包整理成同步计划：原理图坐标、PCB 布局坐标、板框、走线、端口。
+// 同步脚本只消费这个计划，不再回头猜模块包字段。
+
+import type { ModulePackage } from "../module/read.ts";
+
+export interface SyncComponent {
+  designator: string;
+  deviceName: string;
+  schX: number;
+  schY: number;
+  schRotation: number;
+  schMirror: boolean;
+  pcbX: number;
+  pcbY: number;
+  pcbAngle: number;
+}
+
+export interface SyncPlan {
+  name: string;
+  version: string;
+  cbbName: string;
+  offset: number;
+  components: SyncComponent[];
+  wires: Array<{ net: string; segments: Array<{ x1: number; y1: number; x2: number; y2: number }> }>;
+  ports: Array<{ net: string; x: number; y: number }>;
+  tracks: Array<{ net: string; layer: number; width: number; start: [number, number]; end: [number, number] }>;
+  vias: Array<{ net: string; x: number; y: number; holeDiameter: number; viaDiameter: number }>;
+  outline: { layer: number; width: number; path: Array<number | string> };
+}
+
+export interface SyncOptions {
+  cbbName?: string;
+  offset?: number;
+}
+
+function stripLcscSuffix(name: string): string {
+  return name.replace(/_C\d+$/, "");
+}
+
+export function buildSyncPlan(pkg: ModulePackage, opts: SyncOptions = {}): SyncPlan {
+  const pcbBy = new Map(pkg.layout.components.map((c) => [c.designator, c]));
+  const schBy = new Map(pkg.sch.components.map((c) => [c.designator, c]));
+  const designators = [...new Set([...schBy.keys(), ...pcbBy.keys()])].sort((a, b) => a.localeCompare(b, "en"));
+  if (designators.length === 0) throw new Error("模块里没有器件");
+
+  const missingSch = designators.filter((d) => !schBy.has(d));
+  const missingPcb = designators.filter((d) => !pcbBy.has(d));
+  if (missingSch.length > 0 || missingPcb.length > 0) {
+    throw new Error(
+      `原理图和 PCB 的位号不一致：缺原理图 ${missingSch.join(", ") || "-"}；缺 PCB ${missingPcb.join(", ") || "-"}`,
+    );
+  }
+
+  const components: SyncComponent[] = designators.map((d) => {
+    const sch = schBy.get(d)!;
+    const pcb = pcbBy.get(d)!;
+    return {
+      designator: d,
+      deviceName: stripLcscSuffix(pcb.device || ""),
+      schX: sch.x,
+      schY: sch.y,
+      schRotation: sch.rotation,
+      schMirror: sch.mirror,
+      pcbX: pcb.x,
+      pcbY: pcb.y,
+      pcbAngle: pcb.angle,
+    };
+  });
+
+  const outline = pkg.layout.outline ?? {
+    layer: 11,
+    width: 10,
+    path: [0, 0, "L", 0, pkg.layout.bbox[3], pkg.layout.bbox[2], pkg.layout.bbox[3], pkg.layout.bbox[2], 0, 0, 0],
+  };
+
+  return {
+    name: pkg.name,
+    version: pkg.version,
+    cbbName: opts.cbbName ?? pkg.name,
+    offset: opts.offset ?? 300,
+    components,
+    wires: pkg.sch.wires,
+    ports: pkg.sch.ports,
+    tracks: pkg.layout.tracks,
+    vias: pkg.layout.vias,
+    outline,
+  };
+}

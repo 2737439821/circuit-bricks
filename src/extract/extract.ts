@@ -43,6 +43,11 @@ export interface ExtractedModule {
     bbox: [number, number, number, number];
     anchor: [number, number];
     margin: number;
+    outline: {
+      layer: number;
+      width: number;
+      path: Array<number | string>;
+    };
   };
   tracks: Array<{
     net: string;
@@ -253,6 +258,11 @@ export function extractModule(pcb: PcbModel, opts: ExtractOptions): ExtractedMod
       bbox: [0, 0, round(width), round(height)],
       anchor: [round(anchor[0]), round(anchor[1])],
       margin,
+      outline: {
+        layer: 11,
+        width: 10,
+        path: [0, 0, "L", 0, round(height), round(width), round(height), round(width), 0, 0, 0],
+      },
     },
     tracks: tracksInModule
       .map((t) => ({

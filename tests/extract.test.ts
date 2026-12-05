@@ -56,6 +56,8 @@ test("提炼模块：接口网络、相对坐标、包围盒裁剪", () => {
     assert.deepEqual(module.internalNets, ["VIN"]);
     assert.deepEqual(module.layout.bbox, [0, 0, 300, 200]);
     assert.deepEqual(module.layout.anchor, [0, 0]);
+    assert.equal(module.layout.outline.layer, 11);
+    assert.deepEqual(module.layout.outline.path, [0, 0, "L", 0, 200, 300, 200, 300, 0, 0, 0]);
     assert.deepEqual(
       module.components.map((c) => [c.designator, c.x, c.y]),
       [

@@ -36,6 +36,7 @@ v0 从 `.eprj3` / `.epru` / `.epro2` 的 PCB 和原理图图页一起提炼，�
 | `layout.bbox` | 模块局部包围盒 `[0, 0, w, h]` |
 | `layout.anchor` | 模块锚点在源工程里的绝对坐标；源坐标减锚点得到模块坐标 |
 | `layout.margin` | 包围盒相对器件范围的边距，默认 100 mil |
+| `layout.outline` | 模块板框：层 11、线宽 10 mil、矩形路径；CBB 的 PCB 用它建板框 |
 | `interfaces[].net` | 接口网络名 |
 | `interfaces[].direction` | v0 统一 `bidirectional`，后续按模块契约细化 |
 | `interfaces[].pins` | 模块侧的焊盘：器件位号 + 焊盘号 |
@@ -53,7 +54,7 @@ v0 从 `.eprj3` / `.epru` / `.epro2` 的 PCB 和原理图图页一起提炼，�
 
 ## layout.json
 
-`components`、`pads`、`tracks`、`vias` 的完整数组，坐标相对 `layout.anchor`。`pads` 只有位号、焊盘号和网络，没有焊盘几何；v0 的接口用焊盘号表达，不依赖坐标。
+`components`、`pads`、`tracks`、`vias` 的完整数组，坐标相对 `layout.anchor`；`outline` 是模块板框，层 11、矩形路径。`pads` 只有位号、焊盘号和网络，没有焊盘几何；v0 的接口用焊盘号表达，不依赖坐标。
 
 ## sch/schematic.json
 

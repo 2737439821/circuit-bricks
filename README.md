@@ -5,7 +5,7 @@
 参赛话题：#嘉立创EDA AI生态热身赛 #嘉立创EDA CLI API AI硬件开发工具生态热身赛
 
 > **项目状态：开发中，2026-12-05 已提交报名立项（审核中）。**
-> 本文的「目标」和「计划」描述的是立项目标；目前只有提炼切片落地（见「本地开发」），组装、校验和回流还没有实现。完成情况以[目标验收表](docs/acceptance.md)为准，只有通过验证的项目才会标记为已验证并附上证据。
+> 本文的「目标」和「计划」描述的是立项目标；目前提炼切片和 CBB 同步脚本原型已落地（见「本地开发」），组装、校验和回流还没有实现。完成情况以[目标验收表](docs/acceptance.md)为准，只有通过验证的项目才会标记为已验证并附上证据。
 
 ## 这是什么
 
@@ -106,8 +106,9 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 - 真机探测 1–10 完成，记录在 [probes/](probes/README.md)。
 - 练习板改版 V2 完成，BOM、坐标文件、Gerber 已导出。
 - 目标架构图更新，说明见 [docs/architecture/](docs/architecture/README.md)。
-- 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局、原理图切片和 BOM，输出模块包；5 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
+- 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局、原理图切片和 BOM，输出模块包；9 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
 - CBB 同步和放置验证通过：把 USB-C 模块（5 器件、31 段导线、2 个端口、24 段走线）重放进个人库的测试复用模块，铺进测试工程 `261205Test` 并导入 PCB，5 个器件相对布局整体保持；测试 CBB 已删除。记录见 [docs/design/cbb-spike-2026-12-05.md](docs/design/cbb-spike-2026-12-05.md)。
+- `cb sync` 脚本原型落地：模块包加板框，`sync` 生成 EDA invoke 脚本；实测生成脚本能建 CBB、按 PCB 坐标落位、画板框、放 24 段走线，回读 5 个器件和 1 条板框。DRC 仍未通过，下一步查规则。
 
 ## 计划的测试案例
 
@@ -157,9 +158,11 @@ circuit-bricks/
 ├── src/                 提炼与组装核心代码（TypeScript）
 │   ├── cli.ts           命令行入口
 │   ├── eprj3/           .eprj3 / .epru 记录流解析
-│   ├── board/           PCB 模型
+│   ├── board/           PCB 与原理图模型
 │   ├── extract/         模块提炼
-│   └── format/          模块包输出
+│   ├── format/          模块包输出
+│   ├── module/          模块包读取
+│   └── sync/            同步计划与 CBB 脚本生成
 ├── tests/               单元测试（node:test）
 └── LICENSE
 ```
@@ -185,16 +188,17 @@ npm test
 npm run typecheck
 ```
 
-`npm test` 跑 5 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，已在 `.gitignore` 里，不入库。
+`npm test` 跑 9 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，同步脚本默认输出到 `out/sync/`，都已在 `.gitignore` 里，不入库。
 
-当前可运行的是提炼切片：从 `.eprj3` / `.epru` / `.epro2` 离线提取模块包，包括 PCB 布局、原理图切片和 BOM（不走 EDA、不需要打开工程）。
+当前可运行的是提炼切片和同步脚本生成：从 `.eprj3` / `.epru` / `.epro2` 离线提取模块包（PCB 布局、原理图切片、BOM），再把模块包整理成 CBB 同步脚本；两步都不需要打开工程。
 
 ```bash
 node src/cli.ts inspect "<工程.epro2>"
 node src/cli.ts extract "<工程.epro2>" --designators U1,R1 --name my-module --out out/modules
+node src/cli.ts sync out/modules/my-module --out out/sync
 ```
 
-命令参数和模块包格式见 [docs/design/](docs/design/)。
+同步脚本的执行需要 EDA 登录，命令和注意事项见 [cli-surface.md](docs/design/cli-surface.md)。
 
 ## 许可证
 

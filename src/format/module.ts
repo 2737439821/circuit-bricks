@@ -28,6 +28,7 @@ export function toModuleYaml(module: ExtractedModule): Record<string, unknown> {
       bbox: module.layout.bbox,
       anchor: module.layout.anchor,
       margin: module.layout.margin,
+      outline: module.layout.outline,
     },
     interfaces: module.interfaces.map((i) => ({
       net: i.net,
@@ -68,6 +69,7 @@ export function toLayoutJson(module: ExtractedModule): Record<string, unknown> {
     units: module.layout.units,
     bbox: module.layout.bbox,
     anchor: module.layout.anchor,
+    outline: module.layout.outline,
     components: module.components,
     pads: module.pads,
     tracks: module.tracks,

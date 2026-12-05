@@ -1,13 +1,19 @@
 // CircuitBricks CLI v0：
 //   node src/cli.ts inspect <工程> [--designator U1]
 //   node src/cli.ts extract <工程> --designators U1,R1 --name xxx [--out out/modules] [--margin 100]
+//   node src/cli.ts sync <模块目录> [--cbb-name xxx] [--offset 300] [--out out/sync]
 // 工程可以是 .eprj3 文件夹、.epcb2、.epru 或 .epro2。
 
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { loadProject } from "./eprj3/project.ts";
 import { buildPcb } from "./board/pcb.ts";
 import { buildSchematic } from "./board/schematic.ts";
 import { extractModule } from "./extract/extract.ts";
 import { writeModule } from "./format/module.ts";
+import { readModulePackage } from "./module/read.ts";
+import { buildSyncPlan } from "./sync/plan.ts";
+import { buildSyncScript } from "./sync/script.ts";
 import { relative, isAbsolute, basename } from "node:path";
 
 function usage(): never {
@@ -17,6 +23,7 @@ function usage(): never {
       "  node src/cli.ts inspect <工程> [--designator U1]",
       "  node src/cli.ts extract <工程> --designators U1,R1 --name 模块名 [--out out/modules] [--margin 100] [--track-margin 20]",
       "       [--title 标题] [--description 说明] [--license MIT] [--version 0.1.0]",
+      "  node src/cli.ts sync <模块目录> [--cbb-name 名称] [--offset 300] [--out out/sync]",
       "工程：.eprj3 文件夹、.epcb2、.epru、.epro2",
     ].join("\n"),
   );
@@ -42,10 +49,47 @@ function takeFlag(args: string[], name: string): string | undefined {
 function main(): void {
   const argv = process.argv.slice(2);
   const cmd = argv.shift();
-  if (cmd !== "inspect" && cmd !== "extract") usage();
+  if (cmd !== "inspect" && cmd !== "extract" && cmd !== "sync") usage();
 
   const projectPath = argv.shift();
   if (!projectPath) usage();
+
+  if (cmd === "sync") {
+    const cbbName = takeFlag(argv, "--cbb-name");
+    const offsetText = takeFlag(argv, "--offset");
+    const out = takeFlag(argv, "--out") ?? "out/sync";
+    const pkg = readModulePackage(projectPath);
+    const plan = buildSyncPlan(pkg, {
+      cbbName,
+      offset: offsetText ? Number(offsetText) : undefined,
+    });
+    const script = buildSyncScript(plan);
+    mkdirSync(out, { recursive: true });
+    const file = join(out, `${plan.name}.js`);
+    writeFileSync(file, script, "utf8");
+    console.log(
+      JSON.stringify(
+        {
+          module: plan.name,
+          version: plan.version,
+          cbbName: plan.cbbName,
+          script: file.split("\\").join("/"),
+          bytes: script.length,
+          counts: {
+            components: plan.components.length,
+            wires: plan.wires.reduce((n, w) => n + w.segments.length, 0),
+            ports: plan.ports.length,
+            tracks: plan.tracks.length,
+            vias: plan.vias.length,
+            outline: plan.outline.path.length,
+          },
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
 
   if (cmd === "inspect") {
     const only = takeFlag(argv, "--designator");

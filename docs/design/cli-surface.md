@@ -65,6 +65,44 @@ node src/cli.ts extract "board.epro2" \
 
 模块包格式见 [module-format-v0.md](module-format-v0.md)。
 
+## sync
+
+把模块包整理成同步计划，生成给 EDA 无头会话执行的 invoke 脚本。命令本身不连 EDA、不需要登录。
+
+```bash
+node src/cli.ts sync out/modules/usb-c-5v-input \
+  --cbb-name usb-c-5v-input \
+  --out out/sync
+```
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `<模块目录>` | 必填 | 含 `module.yaml`、`layout.json`、`sch/schematic.json` |
+| `--cbb-name` | 模块名 | CBB 名称前缀；执行时会追加时间戳 |
+| `--offset` | `300` | 原理图坐标偏移，避免压在原点 |
+| `--out` | `out/sync` | 脚本输出目录 |
+
+输出：
+
+```json
+{
+  "module": "usb-c-5v-input",
+  "version": "0.1.0",
+  "cbbName": "usb-c-5v-input",
+  "script": "out/sync/usb-c-5v-input.js",
+  "counts": { "components": 5, "wires": 31, "ports": 2, "tracks": 24, "vias": 0, "outline": 11 }
+}
+```
+
+生成的脚本做这些事：建 CBB、放器件/导线/网络符号、保存原理图、导入 PCB、按 `layout.json` 的 PCB 坐标落位、画板框、放走线和过孔、保存、回读。执行：
+
+```bash
+lceda-pro open --headless true
+lceda-pro invoke --session <id> --code-file out/sync/usb-c-5v-input.js --timeout 180000
+```
+
+注意：同一个云端工程不要同时开在两个客户端里，否则保存/放置可能一直等。
+
 ## 测试与类型检查
 
 ```bash
@@ -79,6 +117,7 @@ npm run typecheck
 
 | 命令 | 作用 | 状态 |
 |---|---|---|
+| `sync` | 模块包 → CBB 同步脚本 | 已实现（v0 生成脚本，执行需登录 EDA） |
 | `plan` | 需求 → 装配计划 `board.yaml` | 未实现 |
 | `assemble` | 装配计划 → 整板工程 | 未实现 |
 | `validate` | 契约、ERC/DRC、网表、布局比对 | 未实现 |
