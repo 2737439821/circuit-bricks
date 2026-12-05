@@ -22,3 +22,6 @@ library/**/*.zip
 .idea/
 Thumbs.db
 .DS_Store
+
+# Archify 生成架构图的工作区，交付物在 docs/architecture/
+.archify/

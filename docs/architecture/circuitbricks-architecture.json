@@ -1,0 +1,329 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "电路积木 CircuitBricks：目标架构",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/architecture-circuitbricks-20261205-1847/circuitbricks-architecture.html",
+    "repository": {
+      "url": "https://github.com/2737439821/circuit-bricks",
+      "provider": "github",
+      "revision": "a2418a6c2376bcc7fe4a34cc689c160988433f85"
+    },
+    "views": [
+      {
+        "id": "board-flow",
+        "label": "出板主链路",
+        "focus": ["user", "skill", "planner", "assembler", "validator", "delivery"]
+      },
+      {
+        "id": "library-loop",
+        "label": "模块供给与回流",
+        "focus": ["seed", "packager", "library"]
+      },
+      {
+        "id": "trust-edge",
+        "label": "模型与确定性边界",
+        "focus": ["models", "planner", "assembler", "validator"]
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "用户",
+      "sublabel": "一句需求 · 出板目标",
+      "pos": [30, 300],
+      "size": [150, 64],
+      "sources": [
+        { "path": "README.md", "line": 42, "end_line": 42, "label": "需求转规格" }
+      ]
+    },
+    {
+      "id": "skill",
+      "type": "backend",
+      "label": "Agent Skill",
+      "sublabel": "五步流水线编排",
+      "pos": [280, 296],
+      "size": [160, 72],
+      "sources": [
+        { "path": "README.md", "line": 16, "end_line": 16, "label": "Agent Skill 与流水线" },
+        { "path": "README.md", "line": 37, "end_line": 47, "label": "工作原理" }
+      ]
+    },
+    {
+      "id": "planner",
+      "type": "backend",
+      "label": "规划",
+      "sublabel": "选模块 · 接口适配",
+      "tag": "模型判断",
+      "pos": [500, 296],
+      "size": [160, 72],
+      "sources": [
+        { "path": "README.md", "line": 42, "end_line": 42, "label": "规划步骤" },
+        { "path": "README.md", "line": 47, "end_line": 47, "label": "模型只做判断" }
+      ]
+    },
+    {
+      "id": "assembler",
+      "type": "backend",
+      "label": "组装",
+      "sublabel": "拼图页 · 落工程",
+      "pos": [760, 296],
+      "size": [180, 72],
+      "sources": [
+        { "path": "README.md", "line": 43, "end_line": 43, "label": "组装步骤" },
+        { "path": "README.md", "line": 55, "end_line": 57, "label": "落工程做法" }
+      ]
+    },
+    {
+      "id": "validator",
+      "type": "backend",
+      "label": "校验",
+      "sublabel": "契约 · ERC/DRC · 网表",
+      "pos": [1020, 296],
+      "size": [180, 72],
+      "sources": [
+        { "path": "README.md", "line": 44, "end_line": 44, "label": "校验步骤" },
+        { "path": "README.md", "line": 59, "end_line": 62, "label": "校验判据" }
+      ]
+    },
+    {
+      "id": "delivery",
+      "type": "backend",
+      "label": "工程与制造文件",
+      "sublabel": ".eprj3 · Gerber · BOM · CPL",
+      "pos": [1280, 296],
+      "size": [170, 72],
+      "sources": [
+        { "path": "docs/acceptance.md", "line": 14, "end_line": 14, "label": "A2.4 制造文件" },
+        { "path": "README.md", "line": 95, "end_line": 95, "label": "案例 2 预期" }
+      ]
+    },
+    {
+      "id": "models",
+      "type": "external",
+      "label": "模型厂商 API",
+      "sublabel": "多厂商验证",
+      "tag": "目标 10+ 家",
+      "pos": [495, 120],
+      "size": [170, 64],
+      "sources": [
+        { "path": "docs/acceptance.md", "line": 22, "end_line": 23, "label": "A7 模型接入" }
+      ]
+    },
+    {
+      "id": "eda",
+      "type": "cloud",
+      "label": "嘉立创EDA 专业版",
+      "sublabel": "lceda-pro CLI",
+      "tag": "4.1.126",
+      "pos": [790, 116],
+      "size": [190, 70],
+      "sources": [
+        { "path": "README.md", "line": 51, "end_line": 51, "label": "4.1.126 探测" },
+        { "path": "docs/acceptance.md", "line": 12, "end_line": 12, "label": "A2.2 回读检查" }
+      ]
+    },
+    {
+      "id": "seed",
+      "type": "external",
+      "label": "带许可证的 .eprj3",
+      "sublabel": "开源 / 自有工程",
+      "pos": [30, 502],
+      "size": [160, 68],
+      "sources": [
+        { "path": "README.md", "line": 94, "end_line": 94, "label": "案例 1 输入" },
+        { "path": "docs/research/oshwhub-practice-circuit.md", "line": 217, "end_line": 233, "label": "许可证" }
+      ]
+    },
+    {
+      "id": "packager",
+      "type": "backend",
+      "label": "提炼",
+      "sublabel": "裁剪子电路 · 写模块包",
+      "pos": [250, 500],
+      "size": [190, 72],
+      "sources": [
+        { "path": "README.md", "line": 41, "end_line": 41, "label": "提炼步骤" },
+        { "path": "README.md", "line": 45, "end_line": 45, "label": "入库步骤" },
+        { "path": "library/README.md", "line": 12, "end_line": 21, "label": "模块包格式" }
+      ]
+    },
+    {
+      "id": "library",
+      "type": "database",
+      "label": "模块经验库",
+      "sublabel": "纯文本包 · 来源/许可证 · L0–L3",
+      "pos": [560, 496],
+      "size": [210, 80],
+      "sources": [
+        { "path": "library/README.md", "line": 12, "end_line": 30, "label": "模块包与等级" },
+        { "path": "README.md", "line": 17, "end_line": 17, "label": "模块经验库" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "本机执行环境（离线可用）",
+      "wraps": ["skill", "planner", "assembler", "validator", "delivery", "packager", "library"],
+      "pad": 60
+    },
+    {
+      "kind": "security-group",
+      "label": "确定性组装与校验：模型不直接改工程",
+      "wraps": ["assembler", "validator", "delivery"],
+      "pad": 20
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-to-skill",
+      "from": "user",
+      "to": "skill",
+      "label": "一句需求",
+      "variant": "emphasis",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "skill-to-planner",
+      "from": "skill",
+      "to": "planner",
+      "label": "规格",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "planner-to-models",
+      "from": "planner",
+      "to": "models",
+      "label": "模型判断",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "planner-to-assembler",
+      "from": "planner",
+      "to": "assembler",
+      "label": "适配方案",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "assembler-to-eda",
+      "from": "assembler",
+      "to": "eda",
+      "label": "CLI 落工程",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "assembler-to-validator",
+      "from": "assembler",
+      "to": "validator",
+      "label": "工程",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "validator-to-eda",
+      "from": "validator",
+      "to": "eda",
+      "label": "ERC/DRC 回读",
+      "fromSide": "top",
+      "toSide": "right"
+    },
+    {
+      "id": "validator-to-delivery",
+      "from": "validator",
+      "to": "delivery",
+      "label": "导出",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "library-to-planner",
+      "from": "library",
+      "to": "planner",
+      "label": "模块 + 契约",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "library-to-assembler",
+      "from": "library",
+      "to": "assembler",
+      "label": "模块 + 布局",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "seed-to-packager",
+      "from": "seed",
+      "to": "packager",
+      "label": "源工程",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "packager-to-library",
+      "from": "packager",
+      "to": "library",
+      "label": "模块包",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "validator-to-library",
+      "from": "validator",
+      "to": "library",
+      "label": "入库：子电路 → 模块包",
+      "fromSide": "bottom",
+      "toSide": "right",
+      "via": [[1110, 536]]
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "确定性优先",
+      "items": [
+        "模型只做判断：选模块、接口适配、读复验结果提修复建议",
+        "参数、布局、落工程和校验由确定性代码完成",
+        "同一份输入可以复现，便于横向对比模型"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "可信与回流",
+      "items": [
+        "模块包必带来源、许可证和验证等级 L0–L3",
+        "新板子的子电路回流入库，验证证据随包走",
+        "模块升级后，引用它的工程同步更新并复验"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "可度量",
+      "items": [
+        "至少 3 个可复现测试案例，附运行命令与预期结果",
+        "与「从零生成」对比 ERC/DRC 通过率、网表断言、耗时、token",
+        "同一版本、同一组样例验证多家模型厂商"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "4.1.126 的硬限制",
+      "items": [
+        "模块必须先进云端个人库，需要登录联网",
+        "模块符号实例放不上，只能展开铺在图页",
+        "从归档文件放置模块的接口未实现，离线分发暂无接口"
+      ]
+    }
+  ]
+}

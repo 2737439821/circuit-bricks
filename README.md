@@ -46,6 +46,15 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 
 模型只做判断，不做计算。参数值、布局、落工程和校验都由确定性代码完成，所以同一份输入可以复现，也便于横向对比不同厂商的模型。
 
+## 架构
+
+目标架构如下图。图里的模块是设计目标，功能尚未实现，进度以[目标验收表](docs/acceptance.md)为准。
+
+![CircuitBricks 目标架构](docs/architecture/circuitbricks-architecture.png)
+
+- 交互版（可缩放、路径高亮、深色主题）：[circuitbricks-architecture.html](docs/architecture/circuitbricks-architecture.html)
+- 图的源文件与重新生成方法：[docs/architecture/](docs/architecture/README.md)
+
 ## 技术路线
 
 2026-12-04 在嘉立创EDA专业版 4.1.126 上做完了第一周的真机探测，依据见[探测记录](probes/README.md)。下面是据此定下的做法。功能本身还没有实现。
@@ -116,6 +125,10 @@ circuit-bricks/
 ├── README.md
 ├── docs/
 │   ├── acceptance.md    目标验收表
+│   ├── architecture/    目标架构图，说明见 docs/architecture/README.md
+│   │   ├── circuitbricks-architecture.html  交互版
+│   │   ├── circuitbricks-architecture.png   预览图
+│   │   └── circuitbricks-architecture.json  Archify 源文件
 │   └── research/        调研笔记
 │       ├── oshwhub-practice-circuit.md     开源广场上的 TP4056 充电与 555 呼吸灯工程
 │       └── component-layout-guidelines.md  板上各器件的布局布线要求
