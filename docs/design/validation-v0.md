@@ -61,3 +61,9 @@ lceda-pro invoke --session <id> --code-file out/validate/<工程UUID>.js --timeo
 | 555-breathing-led（模块板） | 3 | 18 |
 
 整板报告 `passed=false`。下一步要先合并/清理模块板，让整个工程只剩拼好的板；否则整板验证会把模块板也算进去。
+
+## 警告：不要在工程打开时删模块板
+
+实测在 `261206test` 里用 API 删除 `usb-c-5v-input`、`555-breathing-led` 两块模块板后，Board1 的 PCB 文档变成 `notLoaded`，`waitForDocumentReady` 永远 false，PCB DRC 报“画布内没有相关订阅”。这个工程已经需要重建。
+
+正确顺序要么不删模块板，要么先验证删除后 PCB 仍能加载；当前 v0 没有安全的合并方式。
