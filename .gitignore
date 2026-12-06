@@ -8,6 +8,9 @@ workspace/
 out/
 *.log
 
+# 本地工程签出锁
+.circuitbricks/
+
 # 模块库：模块只以纯文本形式入库，二进制备份和导出包不进仓库
 library/**/*.epro
 library/**/*.epro2

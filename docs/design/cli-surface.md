@@ -153,6 +153,22 @@ node src/cli.ts review out/modules/555-breathing-led --reject --reviewer "张三
 | `--note` | 复审说明 |
 | `--force` | 有 error 时仍批准，需写清原因 |
 
+## checkout / release
+
+按立创 EDA 严格模式的思路，在 AI 写入前做本地工程签出；同一工程已经被别的窗口打开时拒绝签出。
+
+```bash
+node src/cli.ts checkout 261205Test
+node src/cli.ts release 261205Test
+```
+
+| 参数 | 说明 |
+|---|---|
+| `<工程名>` | 会话标题里能匹配到的工程名 |
+| `--force` | 跳过窗口检查和旧锁，仍记录当前打开的会话 |
+
+锁文件在 `.circuitbricks/locks/`，默认 2 小时新鲜。细节和限制见 [concurrency-strict-mode.md](concurrency-strict-mode.md)。
+
 ## 测试与类型检查
 
 ```bash
@@ -171,6 +187,7 @@ npm run typecheck
 | `assemble` | 装配计划 → 铺模块/导入 PCB 脚本 | 已实现脚本生成；整板导入待空工程复验 |
 | `check` | 模块包可靠性检查 | 已实现 |
 | `review` | 记录人工复审结论 | 已实现 |
+| `checkout` / `release` | 本地工程签出/释放 | 已实现 |
 | `plan` | 需求 → 装配计划 `board.yaml` | 未实现 |
 | `assemble` | 装配计划 → 整板工程 | 未实现 |
 | `validate` | 契约、ERC/DRC、网表、布局比对 | 未实现 |

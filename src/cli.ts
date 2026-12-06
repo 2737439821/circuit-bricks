@@ -4,6 +4,8 @@
 //   node src/cli.ts sync <模块目录> [--cbb-name xxx] [--offset 300] [--out out/sync]
 //   node src/cli.ts assemble <board.yaml> [--out out/assemble]
 //   node src/cli.ts check <模块目录> [--out out/checks] [--strict]
+//   node src/cli.ts checkout <工程名> [--force]
+//   node src/cli.ts release <工程名>
 // 工程可以是 .eprj3 文件夹、.epcb2、.epru 或 .epro2。
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -21,6 +23,7 @@ import { buildSyncPlan } from "./sync/plan.ts";
 import { buildSyncScript } from "./sync/script.ts";
 import { readBoardPlan } from "./assemble/plan.ts";
 import { buildAssembleScript } from "./assemble/script.ts";
+import { checkout, release, readLock } from "./lock/checkout.ts";
 import { relative, isAbsolute, basename } from "node:path";
 
 function usage(): never {
@@ -34,6 +37,8 @@ function usage(): never {
       "  node src/cli.ts assemble <board.yaml> [--out out/assemble]",
       "  node src/cli.ts check <模块目录> [--out out/checks] [--strict]",
       "  node src/cli.ts review <模块目录> --approve|--reject --reviewer 名字 [--note 说明] [--force]",
+      "  node src/cli.ts checkout <工程名> [--force]",
+      "  node src/cli.ts release <工程名>",
       "工程：.eprj3 文件夹、.epcb2、.epru、.epro2",
     ].join("\n"),
   );
@@ -59,10 +64,39 @@ function takeFlag(args: string[], name: string): string | undefined {
 function main(): void {
   const argv = process.argv.slice(2);
   const cmd = argv.shift();
-  if (cmd !== "inspect" && cmd !== "extract" && cmd !== "sync" && cmd !== "assemble" && cmd !== "check" && cmd !== "review") usage();
+  if (
+    cmd !== "inspect" &&
+    cmd !== "extract" &&
+    cmd !== "sync" &&
+    cmd !== "assemble" &&
+    cmd !== "check" &&
+    cmd !== "review" &&
+    cmd !== "checkout" &&
+    cmd !== "release"
+  ) {
+    usage();
+  }
 
   const projectPath = argv.shift();
   if (!projectPath) usage();
+
+  if (cmd === "checkout") {
+    const force = argv.includes("--force");
+    try {
+      const result = checkout(projectPath, { force });
+      console.log(JSON.stringify(result, null, 2));
+    } catch (e) {
+      console.error(String((e as Error).message ?? e));
+      process.exit(1);
+    }
+    return;
+  }
+
+  if (cmd === "release") {
+    const deleted = release(projectPath);
+    console.log(JSON.stringify({ project: projectPath, released: deleted, lock: readLock(projectPath) }, null, 2));
+    return;
+  }
 
   if (cmd === "review") {
     const approve = argv.includes("--approve");
