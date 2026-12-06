@@ -49,3 +49,15 @@ lceda-pro invoke --session <id> --code-file out/validate/<工程UUID>.js --timeo
 - 浮动引脚、刻意保留的未连接项也会被算进去；如果确有设计意图，需要在报告里单独说明，不能直接当成通过。
 - 整板 DRC 通过后，还要单独检查 Gerber/BOM/坐标文件（A2.4），validate 不覆盖制造文件。
 - CBB 的 DRC 数字只写在开发记录里，不写进验收表。
+
+## 已知问题：CBB 放置会带出模块板
+
+在 `261206test` 上实测，`placeCbbSchematicPage` 放两个模块后，工程里出现了 `usb-c-5v-input`、`555-breathing-led` 两块额外的板，和拼好的 `Board1` 并列。`cb validate` 会按“整个工程”遍历，所以这三块板都会被检查：
+
+| 板 | ERC | DRC |
+|---|---|---|
+| Board1（拼好的板） | 105 warnings | 26 |
+| usb-c-5v-input（模块板） | 1 | 2 |
+| 555-breathing-led（模块板） | 3 | 18 |
+
+整板报告 `passed=false`。下一步要先合并/清理模块板，让整个工程只剩拼好的板；否则整板验证会把模块板也算进去。

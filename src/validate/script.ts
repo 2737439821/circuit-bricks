@@ -10,7 +10,16 @@ const out = { project: PROJECT, boards: [], passed: false };
 const opened = await eda.dmt_Project.openProject(PROJECT);
 if (!opened) return { ok: false, error: '工程打不开', project: PROJECT };
 await eda.dmt_Project.waitForReady(60000);
-const boards = (await eda.dmt_Board.getAllBoardsInfo()) || [];
+const allBoards = (await eda.dmt_Board.getAllBoardsInfo()) || [];
+// getAllBoardsInfo 会带出同一工作区里其它已打开工程的板；用当前工程 data 里的 pcb uuid 过滤
+const projectInfo = await eda.dmt_Project.getCurrentProjectInfo();
+const allowedPcbs = new Set(
+  ((projectInfo && projectInfo.data) || [])
+    .filter((item) => item && item.pcb && item.pcb.uuid)
+    .map((item) => item.pcb.uuid),
+);
+const boards = allBoards.filter((b) => allowedPcbs.size === 0 || allowedPcbs.has(b.pcb && b.pcb.uuid));
+out.boardsIgnored = allBoards.length - boards.length;
 
 for (const board of boards) {
   const record = { name: board.name, schematic: null, pcb: null };
