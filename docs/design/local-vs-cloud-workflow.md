@@ -88,3 +88,12 @@ AI 写入前先创建一个版本（或让用户手动创建），写坏了可�
 - [工程协作](https://prodocs.easyeda.com/cn/project/project-collaboration/index.html)
 - [并发编辑调研](../research/concurrent-eda-collaboration.md)
 - [工程签出](concurrency-strict-mode.md)
+
+## AI 建工程：必须用 FREE 模式
+
+实测 dmt_Project.createProject：
+
+- collaborationMode = STRICT：能建工程、能铺模块，但 pcb_Document.importChanges 一直返回 false，PCB 里没有器件。
+- collaborationMode = FREE：建工程、铺两个模块、导入 PCB 都成功（17 器件、89 段走线）。
+
+所以 AI 自己建工程时用 FREE；如果一定要 STRICT，需要先解决签出/导入的配合，当前 v0 不支持。
