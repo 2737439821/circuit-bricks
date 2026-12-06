@@ -158,6 +158,7 @@ circuit-bricks/
 │   │   ├── assembly-plan-v0.md  装配计划 v0
 │   │   ├── module-check-v0.md   模块可靠性检查 v0
 │   │   ├── concurrency-strict-mode.md 工程签出与并发控制
+│   │   ├── local-vs-cloud-workflow.md 本地工程与云端工程的操作方式
 │   │   └── cbb-spike-2026-12-05.md  CBB 同步验证记录
 │   └── research/        调研笔记
 │       ├── oshwhub-practice-circuit.md     开源广场上的 TP4056 充电与 555 呼吸灯工程
