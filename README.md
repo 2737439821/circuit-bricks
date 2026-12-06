@@ -112,6 +112,7 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 - 原理图重放改成**按实际引脚放网络标签**：Source 接口画的导线不会出现在画布/放置结果里，改成在每个引脚上放网络标签；`$1N1` 这类非法标签名映射成 `NET1`，PCB 走线和覆铜同步映射。USB-C CBB 现在有 18 个标签，555 有 31 个。
 - 并发签出闸门 v0 落地：`cb checkout <工程名>` 会检查 `lceda-pro session list`，目标工程已打开就拒绝，签出后写本地锁；`cb release` 释放。对应立创 EDA 严格模式的「同一页不能同时签出」，不替代云端互斥，只挡在操作前。说明见 [concurrency-strict-mode.md](docs/design/concurrency-strict-mode.md)。
 - 整板验证脚本 v0 落地：`cb validate <工程UUID>` 生成遍历所有板的 ERC + PCB DRC 脚本，`passed` 只在每块板 ERC 0、PCB DRC 0 时为 true。模块 CBB 的 DRC 只算冒烟，不作为验收证据；说明见 [validation-v0.md](docs/design/validation-v0.md)。
+- 区域化布局 v0：`planRegions()` 按模块本体 bbox 分配区域，连接器模块贴板框边；USB-C 贴左 + 555 贴右、gap 100 时板宽约 1523 mil、面积约 1.42M mil²，比固定 1500/850 少约 32%。自动组装将改为区域重放，不再整块铺 CBB。说明见 [region-layout-v0.md](docs/design/region-layout-v0.md)。
 - 模块可靠性检查 v0 落地：`cb check` 输出 `body-overlap`（review，需用户决定）、`pad-disconnected`、`outline-coverage`、原理图位号/空网/单焊盘网络/GND、接口缺 port 等风险报告；`cb review` 记录人工复审，`libraryReady` 只有在批准后才为 true。实测 555 剩 1 对本体框重叠（C9-U2，焊盘不重叠）、USB-C 无重叠。格式见 [module-check-v0.md](docs/design/module-check-v0.md)。
 - `cb assemble` 装配脚本 v0 落地：`board.yaml` 指定目标工程、模块 CBB 和放置位置，生成「铺模块图页 → 导入 PCB」的 EDA 脚本；命令不连 EDA，端到端导入等一个新的空工程复验。格式见 [assembly-plan-v0.md](docs/design/assembly-plan-v0.md)。
 - 丝印本体包围盒落地：从 FOOTPRINT 的顶层丝印 POLY/FILL 算每个器件的本体框，随 `components[].bodyBBox` 输出；提炼时报告重叠对数。实测 555 模块源布局已有 7 对重叠（U2-C3、U2-C9、C3-C5、C3-R6、R5-R6、D1-R8、Q1-Q2），USB-C 有 2 对，说明截图里的重叠来自源布局，不是导入漂移。下一步用这些框做组装阶段的模块间距限制。
@@ -179,7 +180,7 @@ circuit-bricks/
 │   ├── check/           模块可靠性检查与人工复审
 │   ├── lock/            工程签出与会话检查
 │   ├── sync/            同步计划与 CBB 脚本生成
-│   ├── assemble/        装配计划与铺模块脚本生成
+│   ├── assemble/        装配计划、区域规划与铺模块脚本生成
 │   └── validate/        整板 ERC/DRC 脚本生成
 ├── tests/               单元测试（node:test）
 └── LICENSE
@@ -206,7 +207,7 @@ npm test
 npm run typecheck
 ```
 
-`npm test` 跑 22 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，检查报告输出到 `out/checks/`，同步脚本输出到 `out/sync/`，装配脚本输出到 `out/assemble/`，都已在 `.gitignore` 里，不入库。
+`npm test` 跑 25 个单元测试，测试用合成夹具，不依赖用户的工程文件。模块包默认输出到 `out/modules/`，检查报告输出到 `out/checks/`，同步脚本输出到 `out/sync/`，装配脚本输出到 `out/assemble/`，都已在 `.gitignore` 里，不入库。
 
 当前可运行的是提炼切片、可靠性检查、同步脚本生成和装配脚本生成：从工程提取模块包（PCB 布局、原理图切片、BOM），检查模块风险，把模块包整理成 CBB 同步脚本，再按装配计划生成「铺模块 → 导入 PCB」的脚本；这些步骤都不需要打开工程。
 
