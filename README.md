@@ -159,7 +159,8 @@ circuit-bricks/
 │   │   └── cbb-spike-2026-12-05.md  CBB 同步验证记录
 │   └── research/        调研笔记
 │       ├── oshwhub-practice-circuit.md     开源广场上的 TP4056 充电与 555 呼吸灯工程
-│       └── component-layout-guidelines.md  板上各器件的布局布线要求
+│       ├── component-layout-guidelines.md  板上各器件的布局布线要求
+│       └── concurrent-eda-collaboration.md 并发编辑与「AI 画板、人同时看」的调研
 ├── library/             模块经验库，说明见 library/README.md
 ├── probes/              真机探测记录，总览见 probes/README.md
 │   └── scripts/         探测脚本
