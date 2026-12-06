@@ -8,6 +8,8 @@ export function buildSyncScript(plan: SyncPlan): string {
   return `// 由 CircuitBricks cb sync 生成：把模块包重放进云端 CBB。
 const PLAN = ${data};
 const sleep = (ms) => new Promise((resolve) => eda.sys_Timer.setTimeoutTimer('sync-' + Date.now() + '-' + Math.random(), ms, resolve));
+// Polygon API 使用 SVG 坐标系（Y 向下），PCB 图元坐标是 Y 向上，路径里的 Y 要取反
+const toSvgPath = (path) => path.map((v, i) => (typeof v === 'number' && i % 2 === 1 ? -v : v));
 const out = {};
 const step = async (key, fn) => {
   try { out[key] = { ok: true, value: await fn() }; }
@@ -133,12 +135,12 @@ await step('layout', async () => {
     if (!target) continue;
     await eda.pcb_PrimitiveComponent.modify(c, { x: target.pcbX, y: target.pcbY, rotation: target.pcbAngle });
   }
-  const polygon = eda.pcb_MathPolygon.createPolygon(PLAN.outline.path);
+  const polygon = eda.pcb_MathPolygon.createPolygon(toSvgPath(PLAN.outline.path));
   await eda.pcb_PrimitivePolyline.create('', PLAN.outline.layer, polygon, PLAN.outline.width, false);
   let poured = 0;
   const pourObjects = [];
   for (const p of PLAN.pours) {
-    const pourPolygon = eda.pcb_MathPolygon.createPolygon(p.path);
+    const pourPolygon = eda.pcb_MathPolygon.createPolygon(toSvgPath(p.path));
     const net = PLAN.netMap[p.net] || p.net;
     const pour = await eda.pcb_PrimitivePour.create(net, p.layer, pourPolygon, 'solid', false, p.name, 5, 10, false);
     if (pour) pourObjects.push(pour);

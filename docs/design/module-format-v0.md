@@ -117,3 +117,7 @@ v0 从 `.eprj3` / `.epru` / `.epro2` 的 PCB 和原理图图页一起提炼，�
 2. 把源工程的覆铜（POURED）带进模块包，恢复 GND/VBUS 这类靠铺铜连接的网络。
 3. 加网表断言和 DRC，把等级推到 L2。
 4. 定义 `library/index.json` 和规则条目格式。
+
+## 路径坐标
+
+layout.outline.path 和 layout.pours[].path 里的坐标是 **Y 向上** 的 PCB 坐标。写入 PCB_MathPolygon / pcb_PrimitivePour 等多边形 API 前，必须把路径里的 Y 取反（这些 API 使用 SVG 的 Y 向下坐标）。
