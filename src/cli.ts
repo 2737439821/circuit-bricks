@@ -23,6 +23,7 @@ import { buildSyncPlan } from "./sync/plan.ts";
 import { buildSyncScript } from "./sync/script.ts";
 import { readBoardPlan } from "./assemble/plan.ts";
 import { buildAssembleScript } from "./assemble/script.ts";
+import { buildValidateScript } from "./validate/script.ts";
 import { checkout, release, readLock } from "./lock/checkout.ts";
 import { relative, isAbsolute, basename } from "node:path";
 
@@ -39,6 +40,7 @@ function usage(): never {
       "  node src/cli.ts review <模块目录> --approve|--reject --reviewer 名字 [--note 说明] [--force]",
       "  node src/cli.ts checkout <工程名> [--force]",
       "  node src/cli.ts release <工程名>",
+      "  node src/cli.ts validate <工程 UUID> [--out out/validate]",
       "工程：.eprj3 文件夹、.epcb2、.epru、.epro2",
     ].join("\n"),
   );
@@ -72,13 +74,24 @@ function main(): void {
     cmd !== "check" &&
     cmd !== "review" &&
     cmd !== "checkout" &&
-    cmd !== "release"
+    cmd !== "release" &&
+    cmd !== "validate"
   ) {
     usage();
   }
 
   const projectPath = argv.shift();
   if (!projectPath) usage();
+
+  if (cmd === "validate") {
+    const out = takeFlag(argv, "--out") ?? "out/validate";
+    const script = buildValidateScript(projectPath);
+    mkdirSync(out, { recursive: true });
+    const file = join(out, `${projectPath}.js`);
+    writeFileSync(file, script, "utf8");
+    console.log(JSON.stringify({ project: projectPath, script: file.split("\\").join("/"), bytes: script.length }, null, 2));
+    return;
+  }
 
   if (cmd === "checkout") {
     const force = argv.includes("--force");

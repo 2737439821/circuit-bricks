@@ -169,6 +169,17 @@ node src/cli.ts release 261205Test
 
 锁文件在 `.circuitbricks/locks/`，默认 2 小时新鲜。细节和限制见 [concurrency-strict-mode.md](concurrency-strict-mode.md)。
 
+## validate
+
+生成整板验证脚本：遍历工程里的每一块板，跑原理图 ERC 和 PCB DRC。模块 CBB 的 DRC 不能替代这一层。
+
+```bash
+node src/cli.ts validate <工程 UUID> --out out/validate
+lceda-pro invoke --session <id> --code-file out/validate/<工程UUID>.js --timeout 240000
+```
+
+`passed` 只有在所有板 ERC 违规数为 0、PCB DRC 状态为 `passed` 且总数为 0 时才为 true。分层和限制见 [validation-v0.md](validation-v0.md)。
+
 ## 测试与类型检查
 
 ```bash
@@ -188,6 +199,7 @@ npm run typecheck
 | `check` | 模块包可靠性检查 | 已实现 |
 | `review` | 记录人工复审结论 | 已实现 |
 | `checkout` / `release` | 本地工程签出/释放 | 已实现 |
+| `validate` | 整板 ERC + DRC 报告脚本 | 已实现脚本生成 |
 | `plan` | 需求 → 装配计划 `board.yaml` | 未实现 |
 | `assemble` | 装配计划 → 整板工程 | 未实现 |
 | `validate` | 契约、ERC/DRC、网表、布局比对 | 未实现 |

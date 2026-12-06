@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test tests/records.test.ts tests/extract.test.ts tests/sync.test.ts tests/footprints.test.ts tests/assemble.test.ts tests/check.test.ts tests/lock.test.ts",
+    "test": "node --test tests/records.test.ts tests/extract.test.ts tests/sync.test.ts tests/footprints.test.ts tests/assemble.test.ts tests/check.test.ts tests/lock.test.ts tests/validate.test.ts",
     "typecheck": "tsc --noEmit",
     "inspect": "node src/cli.ts inspect",
     "extract": "node src/cli.ts extract"
