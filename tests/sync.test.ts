@@ -72,7 +72,8 @@ test("同步脚本：包含建 CBB、器件、板框和 PCB 布局，且语法�
   assert.match(script, /lib_Cbb\.delete/);
   assert.match(script, /sch_SourcePrimitiveComponent\.get/);
   assert.match(script, /pinMap/);
-  assert.match(script, /sch_SourcePrimitiveWire\.add/);
+  assert.match(script, /addNetLabel/);
+  assert.match(script, /netMap/);
   assert.match(script, /pcb_PrimitivePolyline\.create/);
   assert.match(script, /pcb_PrimitivePour\.create/);
   assert.match(script, /rebuildCopperRegion/);

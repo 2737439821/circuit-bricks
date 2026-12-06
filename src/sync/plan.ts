@@ -22,6 +22,8 @@ export interface SyncPlan {
   offset: number;
   components: SyncComponent[];
   pads: Array<{ designator: string; pad: string; net: string }>;
+  /** 模块网络名 → CBB 安全网络名（源工程里的 $1N1 这类名字不能直接当标签） */
+  netMap: Record<string, string>;
   wires: Array<{ net: string; segments: Array<{ x1: number; y1: number; x2: number; y2: number }> }>;
   ports: Array<{ net: string; x: number; y: number }>;
   tracks: Array<{ net: string; layer: number; width: number; start: [number, number]; end: [number, number] }>;
@@ -75,6 +77,17 @@ export function buildSyncPlan(pkg: ModulePackage, opts: SyncOptions = {}): SyncP
     path: [0, 0, "L", 0, pkg.layout.bbox[3], pkg.layout.bbox[2], pkg.layout.bbox[3], pkg.layout.bbox[2], 0, 0, 0],
   };
 
+  const allNets = new Set<string>();
+  for (const p of pkg.layout.pads ?? []) if (p.net) allNets.add(String(p.net));
+  for (const t of pkg.layout.tracks ?? []) if (t.net) allNets.add(String(t.net));
+  for (const p of pkg.layout.pours ?? []) if (p.net) allNets.add(String(p.net));
+  const netMap: Record<string, string> = {};
+  let next = 1;
+  for (const net of [...allNets].sort()) {
+    if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(net)) netMap[net] = net;
+    else netMap[net] = "NET" + next++;
+  }
+
   return {
     name: pkg.name,
     version: pkg.version,
@@ -82,6 +95,7 @@ export function buildSyncPlan(pkg: ModulePackage, opts: SyncOptions = {}): SyncP
     offset: opts.offset ?? 300,
     components,
     pads: (pkg.layout.pads ?? []).map((p) => ({ designator: String(p.designator), pad: String(p.pad), net: String(p.net ?? "") })),
+    netMap,
     wires: pkg.sch.wires,
     ports: pkg.sch.ports,
     tracks: pkg.layout.tracks,

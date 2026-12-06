@@ -81,52 +81,24 @@ await step('pins', async () => {
   return pinMap.size;
 });
 
-await step('wires', async () => {
-  const byNet = new Map();
+await step('labels', async () => {
+  const seen = new Set();
+  let count = 0;
+  const errors = [];
   for (const p of PLAN.pads) {
     if (!p.net) continue;
     const pos = pinMap.get(p.designator + '.' + p.pad);
     if (!pos) continue;
-    if (!byNet.has(p.net)) byNet.set(p.net, []);
-    byNet.get(p.net).push(pos);
-  }
-  let count = 0;
-  const errors = [];
-  for (const [net, pins] of byNet) {
-    if (pins.length < 2) continue;
-    const sorted = [...pins].sort((a, b) => a.x - b.x || a.y - b.y);
-    for (let i = 0; i < sorted.length - 1; i++) {
-      const a = sorted[i];
-      const b = sorted[i + 1];
-      if (a.x !== b.x) {
-        const res = await eda.sch_SourcePrimitiveWire.add({ ...id, line: [[a.x, a.y], [b.x, a.y]], net });
-        if (res.ok) count++;
-        else errors.push(net + ': ' + res.error.code + ' ' + res.error.message);
-      }
-      if (a.y !== b.y) {
-        const res = await eda.sch_SourcePrimitiveWire.add({ ...id, line: [[b.x, a.y], [b.x, b.y]], net });
-        if (res.ok) count++;
-        else errors.push(net + ': ' + res.error.code + ' ' + res.error.message);
-      }
-    }
+    const key = p.net + ':' + pos.x + ':' + pos.y;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const net = PLAN.netMap[p.net] || p.net;
+    const res = await eda.sch_SourcePrimitiveAttribute.addNetLabel({ ...id, net, x: pos.x, y: pos.y });
+    if (res.ok) count++;
+    else errors.push(p.net + ': ' + res.error.code + ' ' + res.error.message);
   }
   if (errors.length) throw new Error(errors.slice(0, 4).join(' | '));
   return count;
-});
-
-await step('flags', async () => {
-  const portNets = new Set(PLAN.ports.map((p) => p.net));
-  const seen = new Set();
-  for (const p of PLAN.pads) {
-    if (!p.net || !portNets.has(p.net) || seen.has(p.net)) continue;
-    const pos = pinMap.get(p.designator + '.' + p.pad);
-    if (!pos) continue;
-    seen.add(p.net);
-    const type = p.net === 'GND' ? ESCH_SourcePrimitiveComponentNetFlagType.GROUND : ESCH_SourcePrimitiveComponentNetFlagType.POWER;
-    const res = await eda.sch_SourcePrimitiveComponent.addNetFlag({ ...id, type, net: p.net, x: pos.x, y: pos.y });
-    if (!res.ok) throw new Error(p.net + ': ' + res.error.code + ' ' + res.error.message);
-  }
-  return seen.size;
 });
 
 await step('saveSch', async () => {
@@ -134,6 +106,8 @@ await step('saveSch', async () => {
   if (!tab) throw new Error('原理图图页打不开');
   await eda.dmt_EditorControl.waitForDocumentReady(tab, 30000);
   await eda.dmt_EditorControl.activateDocument(tab);
+  const barrier = await eda.sch_Document.waitForAllDocsConsistent({ timeoutMs: 60000 });
+  if (!barrier.ok) throw new Error('原理图一致性等待失败：' + JSON.stringify(barrier.details ?? {}));
   const saved = await eda.sch_Document.save();
   if (!saved) throw new Error('原理图保存返回 false');
   return saved;
@@ -165,14 +139,17 @@ await step('layout', async () => {
   const pourObjects = [];
   for (const p of PLAN.pours) {
     const pourPolygon = eda.pcb_MathPolygon.createPolygon(p.path);
-    const pour = await eda.pcb_PrimitivePour.create(p.net, p.layer, pourPolygon, 'solid', false, p.name, 5, 10, false);
+    const net = PLAN.netMap[p.net] || p.net;
+    const pour = await eda.pcb_PrimitivePour.create(net, p.layer, pourPolygon, 'solid', false, p.name, 5, 10, false);
     if (pour) pourObjects.push(pour);
   }
   for (const t of PLAN.tracks) {
-    await eda.pcb_PrimitiveLine.create(t.net, t.layer, t.start[0], t.start[1], t.end[0], t.end[1], t.width, false);
+    const net = PLAN.netMap[t.net] || t.net;
+    await eda.pcb_PrimitiveLine.create(net, t.layer, t.start[0], t.start[1], t.end[0], t.end[1], t.width, false);
   }
   for (const v of PLAN.vias) {
-    await eda.pcb_PrimitiveVia.create(v.net, v.x, v.y, v.holeDiameter, v.viaDiameter, EPCB_PrimitiveViaType.VIA);
+    const net = PLAN.netMap[v.net] || v.net;
+    await eda.pcb_PrimitiveVia.create(net, v.x, v.y, v.holeDiameter, v.viaDiameter, EPCB_PrimitiveViaType.VIA);
   }
   // 走线放完后再重建覆铜，铺铜才会按最终铜皮留间距
   for (const pour of pourObjects) {

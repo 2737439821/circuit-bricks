@@ -109,7 +109,7 @@ CircuitBricks 让 AI 出板时不再每次从零画电路，而是用**经过验
 - 提炼切片 v0 落地：离线解析 `.eprj3` / `.epru` / `.epro2`，按位号同时提取 PCB 布局、原理图切片和 BOM，输出模块包；15 个单元测试和类型检查通过，已在 V1/V2 练习板上验证。
 - CBB 同步和放置验证通过：把 USB-C 模块（5 器件、31 段导线、2 个端口、24 段走线）重放进个人库的测试复用模块，铺进测试工程 `261205Test` 并导入 PCB，5 个器件相对布局整体保持；测试 CBB 已删除。记录见 [docs/design/cbb-spike-2026-12-05.md](docs/design/cbb-spike-2026-12-05.md)。
 - 焊盘几何落地：从 FOOTPRINT 的 PAD 记录算绝对坐标，USB-C 模块 24/24、555 模块 32/32 焊盘都有坐标，接口带 `port`。连通性审计发现 USB-C 有 6 个 GND 焊盘没有走线端点，靠源工程覆铜连接。
-- 原理图重放改成**按实际引脚位置重连**：读每个器件引脚的实际坐标，按网络用 L 形正交线连接；GND/VBUS 不再被拆成 `$1N25` / `$1N10`。
+- 原理图重放改成**按实际引脚放网络标签**：Source 接口画的导线不会出现在画布/放置结果里，改成在每个引脚上放网络标签；`$1N1` 这类非法标签名映射成 `NET1`，PCB 走线和覆铜同步映射。USB-C CBB 现在有 18 个标签，555 有 31 个。
 - 并发签出闸门 v0 落地：`cb checkout <工程名>` 会检查 `lceda-pro session list`，目标工程已打开就拒绝，签出后写本地锁；`cb release` 释放。对应立创 EDA 严格模式的「同一页不能同时签出」，不替代云端互斥，只挡在操作前。说明见 [concurrency-strict-mode.md](docs/design/concurrency-strict-mode.md)。
 - 模块可靠性检查 v0 落地：`cb check` 输出 `body-overlap`（review，需用户决定）、`pad-disconnected`、`outline-coverage`、原理图位号/空网/单焊盘网络/GND、接口缺 port 等风险报告；`cb review` 记录人工复审，`libraryReady` 只有在批准后才为 true。实测 555 剩 1 对本体框重叠（C9-U2，焊盘不重叠）、USB-C 无重叠。格式见 [module-check-v0.md](docs/design/module-check-v0.md)。
 - `cb assemble` 装配脚本 v0 落地：`board.yaml` 指定目标工程、模块 CBB 和放置位置，生成「铺模块图页 → 导入 PCB」的 EDA 脚本；命令不连 EDA，端到端导入等一个新的空工程复验。格式见 [assembly-plan-v0.md](docs/design/assembly-plan-v0.md)。
