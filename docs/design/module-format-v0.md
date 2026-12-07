@@ -120,4 +120,4 @@ v0 从 `.eprj3` / `.epru` / `.epro2` 的 PCB 和原理图图页一起提炼，�
 
 ## 路径坐标
 
-layout.outline.path 和 layout.pours[].path 里的坐标是 **Y 向上** 的 PCB 坐标。写入 PCB_MathPolygon / pcb_PrimitivePour 等多边形 API 前，必须把路径里的 Y 取反（这些 API 使用 SVG 的 Y 向下坐标）。
+layout.outline.path 和 layout.pours[].path 里的坐标是 **Y 向上** 的 PCB 坐标。写入 PCB_MathPolygon / pcb_PrimitivePour 时直接用同样的笛卡尔坐标，用显式 L 路径；**不要做 Y 取反**，也不要依赖 R 模式的左上角语义。
